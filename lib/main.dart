@@ -1,192 +1,217 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-const bg = Color(0xFF111214);
-const card = Color(0xFF1A1C20);
-const gold = Color(0xFFC8A96A);
+const bg = Color(0xFF121212);
+const card = Color(0xFF1E1E1E);
+const gold = Color(0xFFB58938);
 
 void main() => runApp(MaterialApp(
   title: 'Archi-Prompt IA',
   debugShowCheckedModeBanner: false,
-  theme: ThemeData(
-    brightness: Brightness.dark,
+  theme: ThemeData.dark().copyWith(
     scaffoldBackgroundColor: bg,
     colorScheme: const ColorScheme.dark(primary: gold, surface: card),
-    useMaterial3: true,
   ),
-  home: const PromptPage(),
+  home: const ShellPage(),
 ));
 
-const jobs = {
-  'Architecte': [
-    ['Architectural exterior visualization'],
-    ['contemporary cantilevered villa', 'imposing monolithic modern block', 'tropical courtyard pavilion'],
-    ['minimalist tropical modernism', 'sculptural brutalism', 'biophilic contemporary'],
-    ['raw concrete, dark anthracite metal and dark stone', 'board-formed concrete and teak', 'terracotta brise-soleil and glass'],
-  ],
-  'Intérieur': [
-    ['Interior design photography'],
-    ['double-height living room', 'executive studio suite', 'boutique hotel lobby'],
-    ['japandi warm minimalism', 'quiet architectural luxury', 'organic dark modern'],
-    ['fluted oak and travertine', 'honed marble and brushed brass', 'limewash plaster and microcement'],
-  ],
-  'Ingénieur BTP': [
-    ['Civil engineering technical visualization'],
-    ['long-span cantilevered concrete beam', 'cable-stayed bridge', 'steel truss hall'],
-    ['clean engineering render', 'active construction site', 'structural axonometric cutaway'],
-    ['prestressed concrete girders', 'anthracite steel I-beams and bolts', 'reinforced concrete formwork'],
-  ],
-  'Paysagiste': [
-    ['Landscape architecture photography'],
-    ['courtyard garden with dark lap pool', 'shaded urban plaza', 'rooftop terrace garden'],
-    ['lush tropical landscape', 'ecological naturalistic planting', 'zen mineral and water garden'],
-    ['basalt stones and palms', 'permeable gravel and timber deck', 'dark stone walls and reflecting pond'],
-  ],
-};
+const cats = [
+  ('Archi', Icons.apartment, 'Architectural exterior visualization'),
+  ('Intérieur', Icons.chair_outlined, 'Interior design photography'),
+  ('BTP', Icons.construction, 'Civil engineering technical render'),
+  ('Paysage', Icons.park_outlined, 'Landscape architecture photography'),
+];
+const styles = ['Surréaliste', 'Béton & Or', 'Nocturne', 'Brutaliste'];
+const ratios = ['9:16', '16:9', '1:1'];
+const models = ['Surréaliste v3', 'Surréaliste v2', 'Photoréaliste'];
+const resList = ['4K Ultra', '2K Studio', 'HD Rapide'];
 
-const lights = ['accented nocturnal architectural lighting', 'golden hour warm sunlight', 'blue hour twilight', 'soft overcast daylight'];
-const cams = ['close-up entrance architectural view', 'eye-level 24mm tilt-shift', 'three-quarter hero perspective', 'elevated drone view'];
-const ratios = ['16:9', '4:3', '4:5', '1:1'];
-
-class PromptPage extends StatefulWidget {
-  const PromptPage({super.key});
+class ShellPage extends StatefulWidget {
+  const ShellPage({super.key});
   @override
-  State<PromptPage> createState() => _PromptPageState();
+  State<ShellPage> createState() => _ShellPageState();
 }
 
-class _PromptPageState extends State<PromptPage> {
-  String job = 'Architecte';
-  int sub = 0, sty = 0, mat = 0;
-  String light = lights[0], cam = cams[0], ratio = ratios[0];
-  bool surreal = true, sketch = false;
-  final note = TextEditingController();
-
-  @override
-  void dispose() {
-    note.dispose();
-    super.dispose();
-  }
+class _ShellPageState extends State<ShellPage> {
+  int tab = 0, cat = 0, sty = 0, rat = 1, mdl = 0, res = 0;
+  bool dark = true, autoSave = true, heroFav = true;
+  final desc = TextEditingController(
+    text: 'Villa monolithique en béton brut suspendue au-dessus d\'un miroir d\'eau, lumière dorée crépusculaire',
+  );
+  final favs = <String>[
+    'Villa Console · Surréaliste — cantilevered raw concrete villa above reflecting pool, golden twilight --ar 16:9',
+  ];
+  String lastPrompt = '';
 
   String buildPrompt() {
-    final d = jobs[job]!;
-    final extra = note.text.trim();
-    return [
-      if (surreal) 'Surrealist architectural rendering engine, dreamlike atmospheric gravity and monumental poise',
-      '${d[0][0]} of ${d[1][sub]}',
-      '${d[2][sty]} style',
-      'featuring ${d[3][mat]}',
-      if (surreal) 'dramatic projecting cantilever beam, lush vertical vegetation integration',
-      light,
-      cam,
-      if (extra.isNotEmpty) extra,
-      if (sketch) 'strictly preserve original sketch geometry and camera view',
-      'ultra-detailed textures, balanced exposure --ar $ratio',
-    ].join(', ');
+    final styleEn = switch (sty) {
+      0 => 'surrealist architectural rendering engine, gravity-defying cantilever, dreamlike poise',
+      1 => 'raw board-formed concrete and brushed gold accents',
+      2 => 'accented nocturnal lighting, glowing warm glass volumes',
+      _ => 'monumental sculptural brutalism, dark stone and anthracite metal',
+    };
+    final out = '${cats[cat].$3}, ${desc.text.trim()}, $styleEn, ${models[mdl]}, ${resList[res]} --ar ${ratios[rat]}';
+    lastPrompt = out;
+    if (autoSave && !favs.contains(out)) favs.insert(0, out);
+    return out;
   }
 
-  Widget pick(String label, List<String> items, String val, ValueChanged<String> onCh) =>
-    Padding(
-      padding: const EdgeInsets.only(bottom: 10),
-      child: DropdownButtonFormField<String>(
-        initialValue: val,
-        isExpanded: true,
-        dropdownColor: card,
-        decoration: InputDecoration(
-          labelText: label,
-          filled: true,
-          fillColor: card,
-          enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(4), borderSide: const BorderSide(color: Colors.white12)),
-          focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(4), borderSide: const BorderSide(color: gold)),
-        ),
-        items: items.map((e) => DropdownMenuItem(value: e, child: Text(e))).toList(),
-        onChanged: (v) { if (v != null) setState(() => onCh(v)); },
-      ),
-    );
+  void copyOut(String p) {
+    Clipboard.setData(ClipboardData(text: p));
+    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Prompt généré et copié')));
+  }
 
-  @override
-  Widget build(BuildContext context) {
-    final d = jobs[job]!;
-    final prompt = buildPrompt();
-    return Scaffold(
-      appBar: AppBar(
-        backgroundColor: bg,
-        title: const Text('ARCHI-PROMPT STUDIO', style: TextStyle(letterSpacing: 2, fontSize: 15, fontWeight: FontWeight.w600, color: gold)),
-        bottom: PreferredSize(preferredSize: const Size.fromHeight(1), child: Container(color: gold.withValues(alpha: 0.35), height: 1)),
+  BoxDecoration box([bool hi = false]) => BoxDecoration(
+    color: card,
+    borderRadius: BorderRadius.circular(12),
+    border: Border.all(color: hi ? gold : Colors.white12),
+  );
+
+  Widget homeView() => ListView(padding: const EdgeInsets.all(14), children: [
+    Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(14),
+        gradient: const LinearGradient(colors: [Color(0xFF2B2418), Color(0xFF161616)], begin: Alignment.topLeft, end: Alignment.bottomRight),
+        border: Border.all(color: gold.withValues(alpha: 0.45)),
       ),
-      body: ListView(padding: const EdgeInsets.all(14), children: [
-        Wrap(spacing: 6, runSpacing: 6, children: jobs.keys.map((k) => ChoiceChip(
-          label: Text(k),
-          selected: job == k,
-          selectedColor: gold,
-          labelStyle: TextStyle(color: job == k ? bg : Colors.white70, fontWeight: FontWeight.w600),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
-          onSelected: (_) => setState(() { job = k; sub = 0; sty = 0; mat = 0; }),
-        )).toList()),
-        const SizedBox(height: 12),
-        Container(
-          decoration: BoxDecoration(color: card, border: Border.all(color: gold.withValues(alpha: 0.5)), borderRadius: BorderRadius.circular(4)),
-          child: SwitchListTile(
-            title: const Text('Moteur surréaliste', style: TextStyle(color: gold, fontWeight: FontWeight.w600)),
-            subtitle: const Text('Poutre saillante, végétal intégré, ambiance onirique', style: TextStyle(fontSize: 12, color: Colors.white60)),
-            activeThumbColor: gold,
-            value: surreal,
-            onChanged: (v) => setState(() => surreal = v),
+      child: const Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text('Archi-Prompt IA', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
+        SizedBox(height: 2),
+        Text('Rendues & prompts surréalistes', style: TextStyle(color: gold, fontSize: 12)),
+      ]),
+    ),
+    const SizedBox(height: 12),
+    TextField(
+      controller: desc,
+      onSubmitted: (_) => setState(() => tab = 1),
+      decoration: InputDecoration(
+        hintText: 'Décrire votre rendu...',
+        prefixIcon: const Icon(Icons.search, color: Colors.white54),
+        suffixIcon: IconButton(icon: const Icon(Icons.send, color: gold), onPressed: () => setState(() => tab = 1)),
+        filled: true,
+        fillColor: card,
+        border: OutlineInputBorder(borderRadius: BorderRadius.circular(24), borderSide: BorderSide.none),
+      ),
+    ),
+    const SizedBox(height: 14),
+    Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: List.generate(cats.length, (i) {
+      final sel = cat == i;
+      return GestureDetector(
+        onTap: () => setState(() { cat = i; tab = 1; }),
+        child: Column(children: [
+          Container(
+            width: 52, height: 52,
+            decoration: BoxDecoration(shape: BoxShape.circle, color: card, border: Border.all(color: sel ? gold : Colors.white24)),
+            child: Icon(cats[i].$2, color: sel ? gold : Colors.white70),
           ),
-        ),
-        const SizedBox(height: 12),
-        pick('Sujet / Ouvrage', d[1], d[1][sub], (v) => sub = d[1].indexOf(v)),
-        pick('Style', d[2], d[2][sty], (v) => sty = d[2].indexOf(v)),
-        pick('Matériaux', d[3], d[3][mat], (v) => mat = d[3].indexOf(v)),
-        pick('Éclairage', lights, light, (v) => light = v),
-        pick('Caméra', cams, cam, (v) => cam = v),
-        TextField(
-          controller: note,
-          onChanged: (_) => setState(() {}),
-          decoration: InputDecoration(
-            labelText: 'Détail libre',
-            filled: true,
-            fillColor: card,
-            suffixIcon: note.text.isEmpty ? null : IconButton(icon: const Icon(Icons.close, size: 18), onPressed: () => setState(note.clear)),
-            enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(4), borderSide: const BorderSide(color: Colors.white12)),
-            focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(4), borderSide: const BorderSide(color: gold)),
-          ),
-        ),
-        SwitchListTile(
-          contentPadding: EdgeInsets.zero,
-          title: const Text('Respecter mon esquisse / 3D'),
-          activeThumbColor: gold,
-          value: sketch,
-          onChanged: (v) => setState(() => sketch = v),
-        ),
-        Wrap(spacing: 6, children: ratios.map((r) => ChoiceChip(
-          label: Text(r),
-          selected: ratio == r,
-          selectedColor: gold,
-          labelStyle: TextStyle(color: ratio == r ? bg : Colors.white70),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
-          onSelected: (_) => setState(() => ratio = r),
-        )).toList()),
-        const SizedBox(height: 14),
-        Container(
-          padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(color: card, border: Border.all(color: gold.withValues(alpha: 0.45)), borderRadius: BorderRadius.circular(4)),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            const Text('PROMPT GÉNÉRÉ', style: TextStyle(color: gold, fontSize: 11, letterSpacing: 1.5, fontWeight: FontWeight.w600)),
-            const SizedBox(height: 8),
-            SelectableText(prompt, style: const TextStyle(height: 1.4)),
-            const SizedBox(height: 12),
-            FilledButton.icon(
-              style: FilledButton.styleFrom(backgroundColor: gold, foregroundColor: bg, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4))),
-              onPressed: () {
-                Clipboard.setData(ClipboardData(text: prompt));
-                ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Prompt copié')));
-              },
-              icon: const Icon(Icons.copy, size: 18),
-              label: const Text('COPIER LE PROMPT', style: TextStyle(fontWeight: FontWeight.w700, letterSpacing: 1)),
-            ),
-          ]),
+          const SizedBox(height: 5),
+          Text(cats[i].$1, style: TextStyle(fontSize: 12, color: sel ? gold : Colors.white70)),
+        ]),
+      );
+    })),
+    const SizedBox(height: 16),
+    Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+      const Text('Rendus populaires', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 15)),
+      GestureDetector(onTap: () => setState(() => tab = 1), child: const Text('Voir tout →', style: TextStyle(color: gold, fontSize: 12))),
+    ]),
+    const SizedBox(height: 8),
+    Container(
+      padding: const EdgeInsets.all(14),
+      decoration: box(true),
+      child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+        const Expanded(child: Text('Villa Console · Surréaliste', style: TextStyle(fontWeight: FontWeight.w600))),
+        IconButton(
+          icon: Icon(heroFav ? Icons.favorite : Icons.favorite_border, color: gold),
+          onPressed: () => setState(() => heroFav = !heroFav),
         ),
       ]),
-    );
-  }
-}
+    ),
+    const SizedBox(height: 14),
+    const Text('Styles rapides', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 15)),
+    const SizedBox(height: 8),
+    Row(children: [
+      for (final idx in) Expanded(child: GestureDetector(
+        onTap: () => setState(() { sty = idx; tab = 1; }),
+        child: Container(
+          margin: EdgeInsets.only(right: idx == 1 ? 8 : 0),
+          padding: const EdgeInsets.all(14),
+          decoration: box(sty == idx),
+          child: Text(styles[idx], style: const TextStyle(fontWeight: FontWeight.w600)),
+        ),
+      )),
+    ]),
+  ]);
+
+  Widget promptView() => ListView(padding: const EdgeInsets.all(14), children: [
+    const Text('Prompt texte', style: TextStyle(fontWeight: FontWeight.w600)),
+    const SizedBox(height: 8),
+    TextField(
+      controller: desc,
+      maxLines: 3,
+      maxLength: 500,
+      decoration: InputDecoration(filled: true, fillColor: card, border: OutlineInputBorder(borderRadius: BorderRadius.circular(12))),
+    ),
+    const Text('Discipline', style: TextStyle(fontWeight: FontWeight.w600)),
+    const SizedBox(height: 6),
+    Wrap(spacing: 6, children: List.generate(cats.length, (i) => ChoiceChip(
+      label: Text(cats[i].$1),
+      selected: cat == i,
+      selectedColor: gold.withValues(alpha: 0.25),
+      onSelected: (_) => setState(() => cat = i),
+    ))),
+    const SizedBox(height: 10),
+    const Text('Style', style: TextStyle(fontWeight: FontWeight.w600)),
+    const SizedBox(height: 6),
+    Wrap(spacing: 6, children: List.generate(styles.length, (i) => ChoiceChip(
+      label: Text(styles[i]),
+      selected: sty == i,
+      selectedColor: gold.withValues(alpha: 0.25),
+      onSelected: (_) => setState(() => sty = i),
+    ))),
+    const SizedBox(height: 10),
+    const Text('Format', style: TextStyle(fontWeight: FontWeight.w600)),
+    const SizedBox(height: 6),
+    Wrap(spacing: 6, children: List.generate(ratios.length, (i) => ChoiceChip(
+      label: Text(ratios[i]),
+      selected: rat == i,
+      selectedColor: gold.withValues(alpha: 0.25),
+      onSelected: (_) => setState(() => rat = i),
+    ))),
+    const SizedBox(height: 14),
+    FilledButton.icon(
+      style: FilledButton.styleFrom(backgroundColor: gold, foregroundColor: bg, minimumSize: const Size.fromHeight(48)),
+      onPressed: () => setState(() => copyOut(buildPrompt())),
+      icon: const Icon(Icons.auto_awesome),
+      label: const Text('Générer le rendu', style: TextStyle(fontWeight: FontWeight.w700)),
+    ),
+    if (lastPrompt.isNotEmpty) ...[
+      const SizedBox(height: 12),
+      Container(padding: const EdgeInsets.all(12), decoration: box(true), child: SelectableText(lastPrompt)),
+    ],
+  ]);
+
+  Widget favView() => ListView(padding: const EdgeInsets.all(14), children: favs.map((f) => Container(
+    margin: const EdgeInsets.only(bottom: 10),
+    padding: const EdgeInsets.all(12),
+    decoration: box(),
+    child: Row(children: [
+      Expanded(child: Text(f, style: const TextStyle(fontSize: 13))),
+      IconButton(icon: const Icon(Icons.copy, color: gold), onPressed: () => copyOut(f)),
+    ]),
+  )).toList());
+
+  Widget settingsView() => ListView(padding: const EdgeInsets.all(14), children: [
+    const Text('MOTEUR DE RENDU', style: TextStyle(color: gold, fontSize: 11, letterSpacing: 1.4)),
+    const SizedBox(height: 8),
+    Container(decoration: box(), child: Column(children: [
+      ListTile(title: const Text('Modèle IA'), trailing: Text('${models[mdl]} >', style: const TextStyle(color: gold)), onTap: () => setState(() => mdl = (mdl + 1) % models.length)),
+      ListTile(title: const Text('Résolution'), trailing: Text('${resList[res]} >', style: const TextStyle(color: gold)), onTap: () => setState(() => res = (res + 1) % resList.length)),
+      ListTile(title: const Text('Format par défaut'), trailing: Text('${ratios[rat]} >', style: const TextStyle(color: gold)), onTap: () => setState(() => rat = (rat + 1) % ratios.length)),
+    ])),
+    const SizedBox(height: 14),
+    const Text('APPARENCE & EXPORT', style: TextStyle(color: gold, fontSize: 11, letterSpacing: 1.4)),
+    const SizedBox(height: 8),
+    Container(decoration: box(), child: Column(children: [
+      SwitchListTile(title: const Text('Thème sombre'), activeThumbColor: gold, value: dark, onChanged: (v) => setState(() => dark = v)),
+      const ListTile(title: Text('Accentuation'), trailing: Text('Or brossé', style: TextStyle(color: gold))),
