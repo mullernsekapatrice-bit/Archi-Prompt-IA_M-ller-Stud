@@ -1,4 +1,4 @@
-archi_prompt_ia
+name: archi_prompt_ia
 description: Generateur de prompts IA pour architectes, designers, ingenieurs BTP et paysagistes.
 publish_to: 'none'
 version: 1.0.0+1
