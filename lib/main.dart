@@ -217,4 +217,30 @@ class _ShellPageState extends State<ShellPage> {
       SwitchListTile(title: const Text('Thème sombre'), activeThumbColor: gold, value: dark, onChanged: (v) => setState(() => dark = v)),
       const ListTile(title: Text('Accentuation'), trailing: Text('Or brossé', style: TextStyle(color: gold))),
       SwitchListTile(title: const Text('Sauvegarde auto'), activeThumbColor: gold, value: autoSave, onChanged: (v) => setState(() => autoSave = v)),
-      const ListTile(title: Text("Format d'export"), trailing: Text('PNG sans perte', style: TextStyle(color: Colors.white70))),(])),
+      const ListTile(title: Text("Format d'export"), trailing: Text('PNG sans perte', style: TextStyle(color: Colors.white70))),
+    ])),
+  ]);
+
+  @override
+  Widget build(BuildContext context) {
+    final titles = ['Archi-Prompt IA by P.-Muller', 'Créer un prompt', 'Favoris', 'Paramètres'];
+    return Scaffold(
+      appBar: AppBar(backgroundColor: bg, title: Text(titles[tab], style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600))),
+      body: [homeView(), promptView(), favView(), settingsView()][tab],
+      bottomNavigationBar: BottomNavigationBar(
+        currentIndex: tab,
+        onTap: (i) => setState(() => tab = i),
+        backgroundColor: const Color(0xFF0E0E0E),
+        selectedItemColor: gold,
+        unselectedItemColor: Colors.white54,
+        type: BottomNavigationBarType.fixed,
+        items: const [
+          BottomNavigationBarItem(icon: Icon(Icons.home_outlined), label: 'Accueil'),
+          BottomNavigationBarItem(icon: Icon(Icons.auto_awesome), label: 'Prompts'),
+          BottomNavigationBarItem(icon: Icon(Icons.favorite_border), label: 'Favoris'),
+          BottomNavigationBarItem(icon: Icon(Icons.person_outline), label: 'Profil'),
+        ],
+      ),
+    );
+  }
+}
