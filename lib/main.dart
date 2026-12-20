@@ -21,8 +21,9 @@ const cats = [
   ('BTP', Icons.construction, 'Civil engineering technical render'),
   ('Paysage', Icons.park_outlined, 'Landscape architecture photography'),
 ];
+const plots = ['Clôturée', 'Angle R+2/R+3', 'En pente'];
+const shots = ['Façade jour', 'Jardin', 'Salon', 'Nuit', 'Coupe BTP'];
 const styles = ['Surréaliste', 'Béton & Or', 'Nocturne', 'Brutaliste'];
-const quickIdx = <int>[1, 2];
 const engines = ['Midjourney', 'Flux', 'ControlNet'];
 const ratios = ['9:16', '16:9', '1:1'];
 const models = ['Surréaliste v3', 'Surréaliste v2', 'Photoréaliste'];
@@ -35,16 +36,15 @@ class ShellPage extends StatefulWidget {
 }
 
 class _ShellPageState extends State<ShellPage> {
-  int tab = 0, cat = 0, sty = 0, eng = 0, rat = 1, mdl = 0, res = 0;
+  int tab = 0, cat = 0, plot = 0, shot = 0, sty = 0, eng = 0, rat = 1, mdl = 0, res = 0;
   bool tropical = true, dark = true, autoSave = true, heroFav = true;
   final desc = TextEditingController(
-    text: "Villa R+2 en béton brut suspendue au-dessus d'un miroir d'eau, lumière dorée crépusculaire",
+    text: "Villa R+2 en béton brut suspendue au-dessus d'un miroir d'eau",
   );
   final favs = <String>[
-    'Villa Console · Surréaliste — cantilevered raw concrete villa above reflecting pool, golden twilight --ar 16:9',
+    'Villa Console · Surréaliste — cantilevered concrete villa above reflecting pool --ar 16:9',
   ];
-  String lastPrompt = '';
-  String lastNeg = '';
+  String lastPrompt = '', lastNeg = '';
 
   @override
   void dispose() {
@@ -53,31 +53,70 @@ class _ShellPageState extends State<ShellPage> {
   }
 
   String buildNeg() => [
-    'warped perspective lines, impossible stairs, crooked windows, floating columns',
-    'blurry textures, low resolution, messy power lines, watermark, signature, text',
-    if (tropical) 'snow, frost, autumn leaves, steep alpine roof, european pine siding',
+    'warped perspective lines, impossible stairs, crooked windows, blurry textures',
+    'low resolution, messy power lines, watermark, signature, text',
+    if (tropical) 'snow, frost, autumn leaves, steep alpine roof, pine siding',
   ].join(', ');
 
   String buildPrompt() {
-    final styleEn = switch (sty) {
-      0 => 'surrealist architectural rendering engine, gravity-defying cantilever, dreamlike poise',
-      1 => 'raw board-formed concrete and brushed gold accents',
-      2 => 'accented nocturnal lighting after tropical rain, glowing warm glass volumes',
-      _ => 'monumental sculptural brutalism, dark basalt stone and anthracite metal',
-    };
+    final plotEn = [
+      'dense urban walled plot, rendered perimeter wall with ventilated breeze blocks, motorized anthracite gate, shaded parking',
+      'urban corner plot R+2 to R+3, articulated dual street facades, clean sidewalk setback, ground parking',
+      'sloped terrain plot, local basalt stone retaining base, cantilevered terrace overlooking horizon',
+    ][plot];
+    final shotEn = [
+      'street facade hero shot in crisp daylight, eye-level 24mm tilt-shift',
+      'rear garden and reflecting pool facade view, shaded outdoor lounge',
+      'double-height interior living room connected to terrace, warm recessed LED ceiling',
+      'accented nocturnal view after tropical rain, warm interior glow and wet stone reflections',
+      'exploded structural axonometric cutaway showing footings, ground beams, RC columns, slabs and rebar',
+    ][shot];
+    final styleEn = [
+      'surrealist architectural rendering engine, gravity-defying cantilever, dreamlike poise',
+      'raw board-formed concrete and brushed gold accents',
+      'accented nocturnal lighting, glowing warm glass volumes',
+      'monumental sculptural brutalism, dark basalt stone and anthracite metal',
+    ][sty];
     final tropEn = tropical
-        ? 'tropical bioclimatic design, deep roof overhangs, terracotta and perforated concrete breeze blocks, iroko timber louvers, black anodized aluminum, cross ventilation, palms and bougainvillea'
+        ? 'tropical bioclimatic design, deep roof overhangs, terracotta breeze blocks, iroko louvers, black anodized aluminum, palms'
         : 'temperate architectural detailing, clean facade joints';
-    final engTail = switch (eng) {
-      0 => '--ar ${ratios[rat]} --v 6.1 --style raw',
-      1 => 'composed in ${ratios[rat]} aspect ratio, natural crisp photography, balanced dynamic range',
-      _ => 'ControlNet Canny and Depth lock, strictly preserve input sketch geometry, massing, openings and camera angle, ${ratios[rat]} frame',
-    };
-    final out = '${cats[cat].$3}, ${desc.text.trim()}, $styleEn, $tropEn, ${models[mdl]}, ${resList[res]}, $engTail';
+    final engTail = [
+      '--ar ${ratios[rat]} --v 6.1 --style raw',
+      'composed in ${ratios[rat]} ratio, crisp photography, balanced light',
+      'ControlNet Canny and Depth lock, preserve input sketch geometry, ${ratios[rat]} frame',
+    ][eng];
+    final out = [
+      cats[cat].$3,
+      'consistent project DNA: ${desc.text.trim()}',
+      plotEn,
+      shotEn,
+      styleEn,
+      tropEn,
+      models[mdl],
+      resList[res],
+      engTail,
+    ].join(', ');
     lastPrompt = out;
     lastNeg = buildNeg();
     if (autoSave && !favs.contains(out)) favs.insert(0, out);
     return out;
+  }
+
+  String buildWhatsappSheet() {
+    final mat = tropical
+        ? 'Béton banché brut, claustras terre cuite, bois iroko, pierre basaltique, alu anodisé noir'
+        : 'Béton architectural, pierre naturelle, menuiserie aluminium sombre';
+    return [
+      '*FICHE PROJET — ARCHI-PROMPT IA*',
+      '• Projet : ${desc.text.trim()}',
+      '• Discipline : ${cats[cat].$1}',
+      '• Contexte parcelle : ${plots[plot]}',
+      '• Plan de la série : ${shots[shot]}',
+      '• Ambiance : ${styles[sty]}',
+      '• Palette matériaux : $mat',
+      '• Format visuel : ${ratios[rat]} (${resList[res]})',
+      '— Archi-Prompt IA by P.-Muller',
+    ].join('\n');
   }
 
   void copyText(String p, String msg) {
@@ -91,26 +130,40 @@ class _ShellPageState extends State<ShellPage> {
     border: Border.all(color: hi ? gold : Colors.white12),
   );
 
+  Widget chips(String label, List<String> items, int sel, ValueChanged<int> onTap) => Padding(
+    padding: const EdgeInsets.only(bottom: 10),
+    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Text(label, style: const TextStyle(fontWeight: FontWeight.w600)),
+      const SizedBox(height: 6),
+      Wrap(spacing: 6, runSpacing: 4, children: List.generate(items.length, (i) => ChoiceChip(
+        label: Text(items[i]),
+        selected: sel == i,
+        selectedColor: gold.withValues(alpha: 0.25),
+        onSelected: (v) => setState(() => onTap(i)),
+      ))),
+    ]),
+  );
+
   Widget homeView() => ListView(padding: const EdgeInsets.all(14), children: [
     Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(14),
-        gradient: const LinearGradient(colors: [Color(0xFF2B2418), Color(0xFF161616)], begin: Alignment.topLeft, end: Alignment.bottomRight),
+        gradient: const LinearGradient(colors: [Color(0xFF2B2418), Color(0xFF161616)]),
         border: Border.all(color: gold.withValues(alpha: 0.45)),
       ),
       child: const Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text('Archi-Prompt IA by P.-Muller', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
         SizedBox(height: 2),
-        Text('Rendus & prompts surréalistes · Climat tropical', style: TextStyle(color: gold, fontSize: 12)),
+        Text('Série cohérente · Parcelles urbaines · Climat tropical', style: TextStyle(color: gold, fontSize: 12)),
       ]),
     ),
     const SizedBox(height: 12),
     TextField(
       controller: desc,
-      onSubmitted: (_) => setState(() => tab = 1),
+      onSubmitted: (v) => setState(() => tab = 1),
       decoration: InputDecoration(
-        hintText: 'Décrire votre rendu...',
+        hintText: 'Décrire le projet...',
         prefixIcon: const Icon(Icons.search, color: Colors.white54),
         suffixIcon: IconButton(icon: const Icon(Icons.send, color: gold), onPressed: () => setState(() => tab = 1)),
         filled: true,
@@ -119,109 +172,49 @@ class _ShellPageState extends State<ShellPage> {
       ),
     ),
     const SizedBox(height: 14),
-    Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: List.generate(cats.length, (i) {
-      final sel = cat == i;
-      return GestureDetector(
-        onTap: () => setState(() { cat = i; tab = 1; }),
-        child: Column(children: [
-          Container(
-            width: 52, height: 52,
-            decoration: BoxDecoration(shape: BoxShape.circle, color: card, border: Border.all(color: sel ? gold : Colors.white24)),
-            child: Icon(cats[i].$2, color: sel ? gold : Colors.white70),
-          ),
-          const SizedBox(height: 5),
-          Text(cats[i].$1, style: TextStyle(fontSize: 12, color: sel ? gold : Colors.white70)),
-        ]),
-      );
-    })),
+    Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: List.generate(cats.length, (i) => GestureDetector(
+      onTap: () => setState(() { cat = i; tab = 1; }),
+      child: Column(children: [
+        Container(width: 52, height: 52, decoration: BoxDecoration(shape: BoxShape.circle, color: card, border: Border.all(color: cat == i ? gold : Colors.white24)), child: Icon(cats[i].$2, color: cat == i ? gold : Colors.white70)),
+        const SizedBox(height: 5),
+        Text(cats[i].$1, style: TextStyle(fontSize: 12, color: cat == i ? gold : Colors.white70)),
+      ]),
+    ))),
     const SizedBox(height: 16),
-    Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-      const Text('Rendus populaires', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 15)),
-      GestureDetector(onTap: () => setState(() => tab = 1), child: const Text('Voir tout →', style: TextStyle(color: gold, fontSize: 12))),
-    ]),
-    const SizedBox(height: 8),
     Container(
       padding: const EdgeInsets.all(14),
       decoration: box(true),
       child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
         const Expanded(child: Text('Villa Console · Surréaliste', style: TextStyle(fontWeight: FontWeight.w600))),
-        IconButton(
-          icon: Icon(heroFav ? Icons.favorite : Icons.favorite_border, color: gold),
-          onPressed: () => setState(() => heroFav = !heroFav),
-        ),
+        IconButton(icon: Icon(heroFav ? Icons.favorite : Icons.favorite_border, color: gold), onPressed: () => setState(() => heroFav = !heroFav)),
       ]),
     ),
     const SizedBox(height: 14),
     const Text('Styles rapides', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 15)),
     const SizedBox(height: 8),
-    Row(children: quickIdx.map((idx) => Expanded(
-      child: GestureDetector(
-        onTap: () => setState(() { sty = idx; tab = 1; }),
-        child: Container(
-          margin: EdgeInsets.only(right: idx == 1 ? 8 : 0),
-          padding: const EdgeInsets.all(14),
-          decoration: box(sty == idx),
-          child: Text(styles[idx], style: const TextStyle(fontWeight: FontWeight.w600)),
-        ),
-      ),
-    )).toList()),
+    Row(children: [1, 2].map((idx) => Expanded(child: GestureDetector(
+      onTap: () => setState(() { sty = idx; tab = 1; }),
+      child: Container(margin: EdgeInsets.only(right: idx == 1 ? 8 : 0), padding: const EdgeInsets.all(14), decoration: box(sty == idx), child: Text(styles[idx], style: const TextStyle(fontWeight: FontWeight.w600))),
+    ))).toList()),
   ]);
 
   Widget promptView() => ListView(padding: const EdgeInsets.all(14), children: [
-    const Text('Prompt texte', style: TextStyle(fontWeight: FontWeight.w600)),
-    const SizedBox(height: 8),
-    TextField(
-      controller: desc,
-      maxLines: 3,
-      maxLength: 500,
-      decoration: InputDecoration(filled: true, fillColor: card, border: OutlineInputBorder(borderRadius: BorderRadius.circular(12))),
-    ),
+    TextField(controller: desc, maxLines: 3, maxLength: 500, decoration: InputDecoration(labelText: 'ADN du projet', filled: true, fillColor: card, border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)))),
+    chips('Contexte parcelle', plots, plot, (i) => plot = i),
+    chips('Plan de la série', shots, shot, (i) => shot = i),
     Container(
       margin: const EdgeInsets.only(bottom: 10),
       decoration: box(tropical),
       child: SwitchListTile(
         title: const Text('Climat tropical & matériaux locaux', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
-        subtitle: const Text('Claustras, iroko, basalte, débords de toit, alu noir', style: TextStyle(fontSize: 11, color: Colors.white60)),
+        subtitle: const Text('Claustras, iroko, basalte, alu noir', style: TextStyle(fontSize: 11, color: Colors.white60)),
         activeThumbColor: gold,
         value: tropical,
         onChanged: (v) => setState(() => tropical = v),
       ),
     ),
-    const Text('Moteur cible', style: TextStyle(fontWeight: FontWeight.w600)),
-    const SizedBox(height: 6),
-    Wrap(spacing: 6, children: List.generate(engines.length, (i) => ChoiceChip(
-      label: Text(engines[i]),
-      selected: eng == i,
-      selectedColor: gold.withValues(alpha: 0.25),
-      onSelected: (_) => setState(() => eng = i),
-    ))),
-    const SizedBox(height: 10),
-    const Text('Discipline', style: TextStyle(fontWeight: FontWeight.w600)),
-    const SizedBox(height: 6),
-    Wrap(spacing: 6, children: List.generate(cats.length, (i) => ChoiceChip(
-      label: Text(cats[i].$1),
-      selected: cat == i,
-      selectedColor: gold.withValues(alpha: 0.25),
-      onSelected: (_) => setState(() => cat = i),
-    ))),
-    const SizedBox(height: 10),
-    const Text('Style', style: TextStyle(fontWeight: FontWeight.w600)),
-    const SizedBox(height: 6),
-    Wrap(spacing: 6, children: List.generate(styles.length, (i) => ChoiceChip(
-      label: Text(styles[i]),
-      selected: sty == i,
-      selectedColor: gold.withValues(alpha: 0.25),
-      onSelected: (_) => setState(() => sty = i),
-    ))),
-    const SizedBox(height: 10),
-    const Text('Format', style: TextStyle(fontWeight: FontWeight.w600)),
-    const SizedBox(height: 6),
-    Wrap(spacing: 6, children: List.generate(ratios.length, (i) => ChoiceChip(
-      label: Text(ratios[i]),
-      selected: rat == i,
-      selectedColor: gold.withValues(alpha: 0.25),
-      onSelected: (_) => setState(() => rat = i),
-    ))),
-    const SizedBox(height: 14),
+    chips('Moteur cible', engines, eng, (i) => eng = i),
+    chips('Discipline', cats.map((e) => e.$1).toList(), cat, (i) => cat = i),
+    chips('Style', styles, sty, (i) => sty = i),
+    chips('Format', ratios, rat, (i) => rat = i),
     FilledButton.icon(
-      style: FilledButton.styleFrom(backgroundColor: gold, foregroundColor: bg, minimumSize: const Size.fromHeight(48)),
