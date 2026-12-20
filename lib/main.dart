@@ -217,5 +217,4 @@ class _ShellPageState extends State<ShellPage> {
       SwitchListTile(title: const Text('Thème sombre'), activeThumbColor: gold, value: dark, onChanged: (v) => setState(() => dark = v)),
       const ListTile(title: Text('Accentuation'), trailing: Text('Or brossé', style: TextStyle(color: gold))),
       SwitchListTile(title: const Text('Sauvegarde auto'), activeThumbColor: gold, value: autoSave, onChanged: (v) => setState(() => autoSave = v)),
-      const ListTile(title: Text("Format d'export"), trailing: Text('PNG sans perte', style: TextStyle(color: Colors.white70))),
-    ])),
+      const ListTile(title: Text("Format d'export"), trailing: Text('PNG sans perte', style: TextStyle(color: Colors.white70))),(])),
