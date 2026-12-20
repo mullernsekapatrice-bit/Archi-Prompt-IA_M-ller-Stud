@@ -6,7 +6,7 @@ const card = Color(0xFF1E1E1E);
 const gold = Color(0xFFB58938);
 
 void main() => runApp(MaterialApp(
-  title: 'Archi-Prompt IA',
+  title: 'Archi-Prompt IA by P.-Muller',
   debugShowCheckedModeBanner: false,
   theme: ThemeData.dark().copyWith(
     scaffoldBackgroundColor: bg,
@@ -23,6 +23,7 @@ const cats = [
 ];
 const styles = ['Surréaliste', 'Béton & Or', 'Nocturne', 'Brutaliste'];
 const quickIdx = <int>[1, 2];
+const engines = ['Midjourney', 'Flux', 'ControlNet'];
 const ratios = ['9:16', '16:9', '1:1'];
 const models = ['Surréaliste v3', 'Surréaliste v2', 'Photoréaliste'];
 const resList = ['4K Ultra', '2K Studio', 'HD Rapide'];
@@ -34,32 +35,54 @@ class ShellPage extends StatefulWidget {
 }
 
 class _ShellPageState extends State<ShellPage> {
-  int tab = 0, cat = 0, sty = 0, rat = 1, mdl = 0, res = 0;
-  bool dark = true, autoSave = true, heroFav = true;
+  int tab = 0, cat = 0, sty = 0, eng = 0, rat = 1, mdl = 0, res = 0;
+  bool tropical = true, dark = true, autoSave = true, heroFav = true;
   final desc = TextEditingController(
-    text: "Villa monolithique en béton brut suspendue au-dessus d'un miroir d'eau, lumière dorée crépusculaire",
+    text: "Villa R+2 en béton brut suspendue au-dessus d'un miroir d'eau, lumière dorée crépusculaire",
   );
   final favs = <String>[
     'Villa Console · Surréaliste — cantilevered raw concrete villa above reflecting pool, golden twilight --ar 16:9',
   ];
   String lastPrompt = '';
+  String lastNeg = '';
+
+  @override
+  void dispose() {
+    desc.dispose();
+    super.dispose();
+  }
+
+  String buildNeg() => [
+    'warped perspective lines, impossible stairs, crooked windows, floating columns',
+    'blurry textures, low resolution, messy power lines, watermark, signature, text',
+    if (tropical) 'snow, frost, autumn leaves, steep alpine roof, european pine siding',
+  ].join(', ');
 
   String buildPrompt() {
     final styleEn = switch (sty) {
       0 => 'surrealist architectural rendering engine, gravity-defying cantilever, dreamlike poise',
       1 => 'raw board-formed concrete and brushed gold accents',
-      2 => 'accented nocturnal lighting, glowing warm glass volumes',
-      _ => 'monumental sculptural brutalism, dark stone and anthracite metal',
+      2 => 'accented nocturnal lighting after tropical rain, glowing warm glass volumes',
+      _ => 'monumental sculptural brutalism, dark basalt stone and anthracite metal',
     };
-    final out = '${cats[cat].$3}, ${desc.text.trim()}, $styleEn, ${models[mdl]}, ${resList[res]} --ar ${ratios[rat]}';
+    final tropEn = tropical
+        ? 'tropical bioclimatic design, deep roof overhangs, terracotta and perforated concrete breeze blocks, iroko timber louvers, black anodized aluminum, cross ventilation, palms and bougainvillea'
+        : 'temperate architectural detailing, clean facade joints';
+    final engTail = switch (eng) {
+      0 => '--ar ${ratios[rat]} --v 6.1 --style raw',
+      1 => 'composed in ${ratios[rat]} aspect ratio, natural crisp photography, balanced dynamic range',
+      _ => 'ControlNet Canny and Depth lock, strictly preserve input sketch geometry, massing, openings and camera angle, ${ratios[rat]} frame',
+    };
+    final out = '${cats[cat].$3}, ${desc.text.trim()}, $styleEn, $tropEn, ${models[mdl]}, ${resList[res]}, $engTail';
     lastPrompt = out;
+    lastNeg = buildNeg();
     if (autoSave && !favs.contains(out)) favs.insert(0, out);
     return out;
   }
 
-  void copyOut(String p) {
+  void copyText(String p, String msg) {
     Clipboard.setData(ClipboardData(text: p));
-    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Prompt généré et copié')));
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
   }
 
   BoxDecoration box([bool hi = false]) => BoxDecoration(
@@ -77,9 +100,9 @@ class _ShellPageState extends State<ShellPage> {
         border: Border.all(color: gold.withValues(alpha: 0.45)),
       ),
       child: const Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text('Archi-Prompt IA', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
+        Text('Archi-Prompt IA by P.-Muller', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
         SizedBox(height: 2),
-        Text('Rendus & prompts surréalistes', style: TextStyle(color: gold, fontSize: 12)),
+        Text('Rendus & prompts surréalistes · Climat tropical', style: TextStyle(color: gold, fontSize: 12)),
       ]),
     ),
     const SizedBox(height: 12),
@@ -153,6 +176,26 @@ class _ShellPageState extends State<ShellPage> {
       maxLength: 500,
       decoration: InputDecoration(filled: true, fillColor: card, border: OutlineInputBorder(borderRadius: BorderRadius.circular(12))),
     ),
+    Container(
+      margin: const EdgeInsets.only(bottom: 10),
+      decoration: box(tropical),
+      child: SwitchListTile(
+        title: const Text('Climat tropical & matériaux locaux', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
+        subtitle: const Text('Claustras, iroko, basalte, débords de toit, alu noir', style: TextStyle(fontSize: 11, color: Colors.white60)),
+        activeThumbColor: gold,
+        value: tropical,
+        onChanged: (v) => setState(() => tropical = v),
+      ),
+    ),
+    const Text('Moteur cible', style: TextStyle(fontWeight: FontWeight.w600)),
+    const SizedBox(height: 6),
+    Wrap(spacing: 6, children: List.generate(engines.length, (i) => ChoiceChip(
+      label: Text(engines[i]),
+      selected: eng == i,
+      selectedColor: gold.withValues(alpha: 0.25),
+      onSelected: (_) => setState(() => eng = i),
+    ))),
+    const SizedBox(height: 10),
     const Text('Discipline', style: TextStyle(fontWeight: FontWeight.w600)),
     const SizedBox(height: 6),
     Wrap(spacing: 6, children: List.generate(cats.length, (i) => ChoiceChip(
@@ -182,65 +225,3 @@ class _ShellPageState extends State<ShellPage> {
     const SizedBox(height: 14),
     FilledButton.icon(
       style: FilledButton.styleFrom(backgroundColor: gold, foregroundColor: bg, minimumSize: const Size.fromHeight(48)),
-      onPressed: () => setState(() => copyOut(buildPrompt())),
-      icon: const Icon(Icons.auto_awesome),
-      label: const Text('Générer le rendu', style: TextStyle(fontWeight: FontWeight.w700)),
-    ),
-    if (lastPrompt.isNotEmpty) ...[
-      const SizedBox(height: 12),
-      Container(padding: const EdgeInsets.all(12), decoration: box(true), child: SelectableText(lastPrompt)),
-    ],
-  ]);
-
-  Widget favView() => ListView(padding: const EdgeInsets.all(14), children: favs.map((f) => Container(
-    margin: const EdgeInsets.only(bottom: 10),
-    padding: const EdgeInsets.all(12),
-    decoration: box(),
-    child: Row(children: [
-      Expanded(child: Text(f, style: const TextStyle(fontSize: 13))),
-      IconButton(icon: const Icon(Icons.copy, color: gold), onPressed: () => copyOut(f)),
-    ]),
-  )).toList());
-
-  Widget settingsView() => ListView(padding: const EdgeInsets.all(14), children: [
-    const Text('MOTEUR DE RENDU', style: TextStyle(color: gold, fontSize: 11, letterSpacing: 1.4)),
-    const SizedBox(height: 8),
-    Container(decoration: box(), child: Column(children: [
-      ListTile(title: const Text('Modèle IA'), trailing: Text('${models[mdl]} >', style: const TextStyle(color: gold)), onTap: () => setState(() => mdl = (mdl + 1) % models.length)),
-      ListTile(title: const Text('Résolution'), trailing: Text('${resList[res]} >', style: const TextStyle(color: gold)), onTap: () => setState(() => res = (res + 1) % resList.length)),
-      ListTile(title: const Text('Format par défaut'), trailing: Text('${ratios[rat]} >', style: const TextStyle(color: gold)), onTap: () => setState(() => rat = (rat + 1) % ratios.length)),
-    ])),
-    const SizedBox(height: 14),
-    const Text('APPARENCE & EXPORT', style: TextStyle(color: gold, fontSize: 11, letterSpacing: 1.4)),
-    const SizedBox(height: 8),
-    Container(decoration: box(), child: Column(children: [
-      SwitchListTile(title: const Text('Thème sombre'), activeThumbColor: gold, value: dark, onChanged: (v) => setState(() => dark = v)),
-      const ListTile(title: Text('Accentuation'), trailing: Text('Or brossé', style: TextStyle(color: gold))),
-      SwitchListTile(title: const Text('Sauvegarde auto'), activeThumbColor: gold, value: autoSave, onChanged: (v) => setState(() => autoSave = v)),
-      const ListTile(title: Text("Format d'export"), trailing: Text('PNG sans perte', style: TextStyle(color: Colors.white70))),
-    ])),
-  ]);
-
-  @override
-  Widget build(BuildContext context) {
-    final titles = ['Archi-Prompt IA by P.-Muller', 'Créer un prompt', 'Favoris', 'Paramètres'];
-    return Scaffold(
-      appBar: AppBar(backgroundColor: bg, title: Text(titles[tab], style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600))),
-      body: [homeView(), promptView(), favView(), settingsView()][tab],
-      bottomNavigationBar: BottomNavigationBar(
-        currentIndex: tab,
-        onTap: (i) => setState(() => tab = i),
-        backgroundColor: const Color(0xFF0E0E0E),
-        selectedItemColor: gold,
-        unselectedItemColor: Colors.white54,
-        type: BottomNavigationBarType.fixed,
-        items: const [
-          BottomNavigationBarItem(icon: Icon(Icons.home_outlined), label: 'Accueil'),
-          BottomNavigationBarItem(icon: Icon(Icons.auto_awesome), label: 'Prompts'),
-          BottomNavigationBarItem(icon: Icon(Icons.favorite_border), label: 'Favoris'),
-          BottomNavigationBarItem(icon: Icon(Icons.person_outline), label: 'Profil'),
-        ],
-      ),
-    );
-  }
-}
