@@ -22,6 +22,7 @@ const cats = [
   ('Paysage', Icons.park_outlined, 'Landscape architecture photography'),
 ];
 const styles = ['Surréaliste', 'Béton & Or', 'Nocturne', 'Brutaliste'];
+const quickIdx = <int>[1, 2];
 const ratios = ['9:16', '16:9', '1:1'];
 const models = ['Surréaliste v3', 'Surréaliste v2', 'Photoréaliste'];
 const resList = ['4K Ultra', '2K Studio', 'HD Rapide'];
@@ -36,7 +37,7 @@ class _ShellPageState extends State<ShellPage> {
   int tab = 0, cat = 0, sty = 0, rat = 1, mdl = 0, res = 0;
   bool dark = true, autoSave = true, heroFav = true;
   final desc = TextEditingController(
-    text: 'Villa monolithique en béton brut suspendue au-dessus d\'un miroir d\'eau, lumière dorée crépusculaire',
+    text: "Villa monolithique en béton brut suspendue au-dessus d'un miroir d'eau, lumière dorée crépusculaire",
   );
   final favs = <String>[
     'Villa Console · Surréaliste — cantilevered raw concrete villa above reflecting pool, golden twilight --ar 16:9',
@@ -78,7 +79,7 @@ class _ShellPageState extends State<ShellPage> {
       child: const Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text('Archi-Prompt IA', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
         SizedBox(height: 2),
-        Text('Rendues & prompts surréalistes', style: TextStyle(color: gold, fontSize: 12)),
+        Text('Rendus & prompts surréalistes', style: TextStyle(color: gold, fontSize: 12)),
       ]),
     ),
     const SizedBox(height: 12),
@@ -130,8 +131,8 @@ class _ShellPageState extends State<ShellPage> {
     const SizedBox(height: 14),
     const Text('Styles rapides', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 15)),
     const SizedBox(height: 8),
-    Row(children: [
-      for (final idx in) Expanded(child: GestureDetector(
+    Row(children: quickIdx.map((idx) => Expanded(
+      child: GestureDetector(
         onTap: () => setState(() { sty = idx; tab = 1; }),
         child: Container(
           margin: EdgeInsets.only(right: idx == 1 ? 8 : 0),
@@ -139,8 +140,8 @@ class _ShellPageState extends State<ShellPage> {
           decoration: box(sty == idx),
           child: Text(styles[idx], style: const TextStyle(fontWeight: FontWeight.w600)),
         ),
-      )),
-    ]),
+      ),
+    )).toList()),
   ]);
 
   Widget promptView() => ListView(padding: const EdgeInsets.all(14), children: [
