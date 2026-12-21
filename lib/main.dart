@@ -218,3 +218,66 @@ class _ShellPageState extends State<ShellPage> {
     chips('Style', styles, sty, (i) => sty = i),
     chips('Format', ratios, rat, (i) => rat = i),
     FilledButton.icon(
+            style: FilledButton.styleFrom(backgroundColor: gold, foregroundColor: bg, minimumSize: const Size.fromHeight(48)),
+      onPressed: () => setState(() => copyText(buildPrompt(), 'Prompt de la série copié')),
+      icon: const Icon(Icons.auto_awesome),
+      label: const Text('Générer et copier le prompt', style: TextStyle(fontWeight: FontWeight.w700)),
+    ),
+    const SizedBox(height: 8),
+    OutlinedButton.icon(
+      style: OutlinedButton.styleFrom(foregroundColor: gold, side: const BorderSide(color: gold), minimumSize: const Size.fromHeight(44)),
+      onPressed: () => copyText(buildWhatsappSheet(), 'Fiche client WhatsApp copiée'),
+      icon: const Icon(Icons.share, size: 18),
+      label: const Text('Copier la fiche WhatsApp'),
+    ),
+    const SizedBox(height: 8),
+    OutlinedButton.icon(
+      style: OutlinedButton.styleFrom(foregroundColor: gold, side: BorderSide(color: gold.withValues(alpha: 0.6)), minimumSize: const Size.fromHeight(44)),
+      onPressed: () => setState(() { lastNeg = buildNeg(); copyText(lastNeg, 'Prompt négatif copié'); }),
+      icon: const Icon(Icons.block, size: 18),
+      label: const Text('Copier le prompt négatif'),
+    ),
+    if (lastPrompt.isNotEmpty) ...[const SizedBox(height: 12), Container(padding: const EdgeInsets.all(12), decoration: box(true), child: SelectableText(lastPrompt))],
+    if (lastNeg.isNotEmpty) ...[const SizedBox(height: 8), Container(padding: const EdgeInsets.all(12), decoration: box(), child: SelectableText(lastNeg, style: const TextStyle(fontSize: 12, color: Colors.white70)))],
+  ]);
+
+  Widget favView() => ListView(padding: const EdgeInsets.all(14), children: favs.map((f) => Container(
+    margin: const EdgeInsets.only(bottom: 10),
+    padding: const EdgeInsets.all(12),
+    decoration: box(),
+    child: Row(children: [Expanded(child: Text(f, style: const TextStyle(fontSize: 13))), IconButton(icon: const Icon(Icons.copy, color: gold), onPressed: () => copyText(f, 'Favori copié'))]),
+  )).toList());
+
+  Widget settingsView() => ListView(padding: const EdgeInsets.all(14), children: [
+    Container(decoration: box(), child: Column(children: [
+      ListTile(title: const Text('Modèle IA'), trailing: Text('${models[mdl]} >', style: const TextStyle(color: gold)), onTap: () => setState(() => mdl = (mdl + 1) % models.length)),
+      ListTile(title: const Text('Résolution'), trailing: Text('${resList[res]} >', style: const TextStyle(color: gold)), onTap: () => setState(() => res = (res + 1) % resList.length)),
+      ListTile(title: const Text('Format par défaut'), trailing: Text('${ratios[rat]} >', style: const TextStyle(color: gold)), onTap: () => setState(() => rat = (rat + 1) % ratios.length)),
+      SwitchListTile(title: const Text('Thème sombre'), activeThumbColor: gold, value: dark, onChanged: (v) => setState(() => dark = v)),
+      SwitchListTile(title: const Text('Sauvegarde auto'), activeThumbColor: gold, value: autoSave, onChanged: (v) => setState(() => autoSave = v)),
+    ])),
+  ]);
+
+  @override
+  Widget build(BuildContext context) {
+    final titles = ['Archi-Prompt IA by P.-Muller', 'Créer un prompt', 'Favoris', 'Paramètres'];
+    return Scaffold(
+      appBar: AppBar(backgroundColor: bg, title: Text(titles[tab], style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600))),
+      body: [homeView(), promptView(), favView(), settingsView()][tab],
+      bottomNavigationBar: BottomNavigationBar(
+        currentIndex: tab,
+        onTap: (i) => setState(() => tab = i),
+        backgroundColor: const Color(0xFF0E0E0E),
+        selectedItemColor: gold,
+        unselectedItemColor: Colors.white54,
+        type: BottomNavigationBarType.fixed,
+        items: const [
+          BottomNavigationBarItem(icon: Icon(Icons.home_outlined), label: 'Accueil'),
+          BottomNavigationBarItem(icon: Icon(Icons.auto_awesome), label: 'Prompts'),
+          BottomNavigationBarItem(icon: Icon(Icons.favorite_border), label: 'Favoris'),
+          BottomNavigationBarItem(icon: Icon(Icons.person_outline), label: 'Profil'),
+        ],
+      ),
+    );
+  }
+}
