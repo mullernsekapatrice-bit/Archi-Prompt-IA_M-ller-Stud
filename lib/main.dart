@@ -386,7 +386,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
     );
   }
 
-  Widget _buildImagePreviewCard({bool surrealOverride = false}) {
+      Widget _buildImagePreviewCard({bool surrealOverride = false}) {
     return Container(
       margin: const EdgeInsets.only(top: 16),
       padding: const EdgeInsets.all(14),
@@ -413,3 +413,250 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
                   icon: const Icon(Icons.refresh, color: kGold, size: 20),
                   tooltip: 'Générer une autre variante',
                   onPressed: () => _generateRenderImage(surrealOverride: surrealOverride),
+                ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          ElevatedButton.icon(
+            onPressed: () => _generateRenderImage(surrealOverride: surrealOverride),
+            icon: const Icon(Icons.image_outlined, color: Colors.black, size: 20),
+            label: Text(
+              surrealOverride ? 'GÉNÉRER LE RENDU SURRÉALISTE' : 'GÉNÉRER L\'IMAGE IA',
+              style: const TextStyle(color: Colors.black, fontWeight: FontWeight.bold, letterSpacing: 0.5),
+            ),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: kGold,
+              padding: const EdgeInsets.symmetric(vertical: 13),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+            ),
+          ),
+          if (generatedImageUrl != null) ...[
+            const SizedBox(height: 14),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(12),
+              child: Image.network(
+                generatedImageUrl!,
+                fit: BoxFit.cover,
+                loadingBuilder: (context, child, loadingProgress) {
+                  if (loadingProgress == null) return child;
+                  return Container(
+                    height: 220,
+                    color: const Color(0xFF121214),
+                    child: const Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        CircularProgressIndicator(color: kGold),
+                        SizedBox(height: 12),
+                        Text(
+                          'Calcul du rendu IA en cours...',
+                          style: TextStyle(color: kGold, fontSize: 12),
+                        ),
+                      ],
+                    ),
+                  );
+                },
+                errorBuilder: (context, error, stackTrace) {
+                  return Container(
+                    padding: const EdgeInsets.all(16),
+                    color: const Color(0xFF121214),
+                    child: const Text(
+                      'Impossible de charger l\'image. Vérifiez votre connexion Internet.',
+                      style: TextStyle(color: Colors.redAccent, fontSize: 12),
+                      textAlign: TextAlign.center,
+                    ),
+                  );
+                },
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildFiveCircularSpecialties() {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 14),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: List.generate(specialties.length, (idx) {
+          final item = specialties[idx];
+          final isSelected = specialtyIndex == idx;
+          return Expanded(
+            child: GestureDetector(
+              onTap: () {
+                setState(() {
+                  specialtyIndex = idx;
+                  plot = 0;
+                  shot = 0;
+                  sty = 0;
+                });
+              },
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  AnimatedContainer(
+                    duration: const Duration(milliseconds: 200),
+                    width: 56,
+                    height: 56,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: isSelected ? kGold.withOpacity(0.16) : kCircleBg,
+                      border: Border.all(
+                        color: isSelected ? kGold : Colors.white12,
+                        width: isSelected ? 1.6 : 1.0,
+                      ),
+                    ),
+                    child: Icon(
+                      item.icon,
+                      size: 24,
+                      color: isSelected ? kGold : Colors.white70,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    item.name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: isSelected ? kGold : Colors.white70,
+                      fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          );
+        }),
+      ),
+    );
+  }
+
+  Widget _buildSpecialtyTools() {
+    if (specialtyIndex == 2) {
+      return Container(
+        margin: const EdgeInsets.only(bottom: 14),
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: kCardBg,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: kGold.withOpacity(0.4)),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Row(
+              children: [
+                Icon(Icons.layers_outlined, color: kGold, size: 18),
+                SizedBox(width: 8),
+                Text(
+                  'Étapes de réalisation chantier (Phasing)',
+                  style: TextStyle(color: kGold, fontWeight: FontWeight.bold, fontSize: 13),
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            _buildChipGroup(btpPhaseLabels, btpPhase, (i) => setState(() => btpPhase = i)),
+          ],
+        ),
+      );
+    }
+
+    if (specialtyIndex == 4) {
+      return Container(
+        margin: const EdgeInsets.only(bottom: 14),
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: kCardBg,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: kGold.withOpacity(0.4)),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Row(
+              children: [
+                Icon(Icons.content_cut, color: kGold, size: 18),
+                SizedBox(width: 8),
+                Text(
+                  'Outils Styliste & Modéliste',
+                  style: TextStyle(color: kGold, fontWeight: FontWeight.bold, fontSize: 13),
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            _buildChipGroup(coutureModeLabels, coutureMode, (i) => setState(() => coutureMode = i)),
+          ],
+        ),
+      );
+    }
+
+    return const SizedBox.shrink();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final currentSpec = specialties[specialtyIndex];
+    final prompt = buildPrompt();
+
+    return Scaffold(
+      appBar: AppBar(
+        backgroundColor: const Color(0xFF0E0E10),
+        elevation: 0,
+        title: const Text(
+          'Archi-Prompt IA by P.-Müller',
+          style: TextStyle(
+            color: Colors.white,
+            fontSize: 18,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+      ),
+      body: IndexedStack(
+        index: navIndex,
+        children: [
+          // ONGLET 0 : ACCUEIL
+          ListView(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+            children: [
+              Container(
+                padding: const EdgeInsets.all(18),
+                decoration: BoxDecoration(
+                  color: kCardBg,
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: kGold.withOpacity(0.45)),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'Archi-Prompt IA by P.-Müller',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 17,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      'Studio IA • Chantier BTP • Stylisme • ${tropical ? "Climat tropical" : "Climat tempéré"}',
+                      style: TextStyle(
+                        color: kGold.withOpacity(0.85),
+                        fontSize: 12.5,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 16),
+
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+                decoration: BoxDecoration(
+                  color: kCardBg,
+                  borderRadius: BorderRadius.circular(30),
+                  border: Border.all(color: Colors.white10),
+                ),
+                child: Row(
+                  children: [
