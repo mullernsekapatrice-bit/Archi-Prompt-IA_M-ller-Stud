@@ -1,225 +1,438 @@
-import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-const bg = Color(0xFF121212);
-const card = Color(0xFF1E1E1E);
-const gold = Color(0xFFB58938);
-
-void main() => runApp(MaterialApp(
-  title: 'Archi-Prompt IA by P.-Müller',
-  debugShowCheckedModeBanner: false,
-  theme: ThemeData.dark().copyWith(
-    scaffoldBackgroundColor: bg,
-    colorScheme: const ColorScheme.dark(primary: gold, surface: card),
-  ),
-  home: const AppRoot(),
-));
-
-const launchNames = [
-  'Planche & Axes',
-  'Coupe & console',
-  'Course solaire',
-  'Volet brise-soleil',
-  'Tampon de visa',
-];
-const cats = [
-  ('Archi', Icons.apartment, 'Architectural exterior visualization'),
-  ('Intérieur', Icons.chair_outlined, 'Interior design photography'),
-  ('BTP', Icons.construction, 'Civil engineering technical render'),
-  ('Paysage', Icons.park_outlined, 'Landscape architecture photography'),
-  ('Couture', Icons.content_cut, 'Haute couture fashion design and garment tailoring visualization'),
-];
-const plots = ['Clôturée', 'Angle R+2/R+3', 'En pente'];
-const shots = ['Façade jour', 'Jardin', 'Salon', 'Nuit', 'Coupe BTP'];
-const fashionContexts = ['Atelier & Mannequin', 'Défilé & Podium', 'Shooting Studio'];
-const fashionShots = ['Silhouette entière', 'Détail coupe & coutures', 'Croquis de patron', 'Gala nocturne', 'Mise en scène éditoriale'];
-const styles = ['Surréaliste', 'Béton & Or', 'Nocturne', 'Brutaliste'];
-const engines = ['Midjourney', 'Flux', 'ControlNet'];
-const ratios = ['9:16', '16:9', '1:1'];
-const models = ['Surréaliste v3', 'Surréaliste v2', 'Photoréaliste'];
-const resList = ['4K Ultra', '2K Studio', 'HD Rapide'];
-const surrealLevels = ['Subtil & Poétique', 'Onirique & Sculptural', 'Gravité Zéro'];
-const surrealMotifs = [
-  'Miroir d’eau infini',
-  'Volume en lévitation',
-  'Brume dorée équatoriale',
-  'Géométrie impossible',
-  'Nature suspendue',
-];
-
-(String, String, String) studioBriefNow() {
-  final now = DateTime.now();
-  final day = now.difference(DateTime(now.year, 1, 1)).inDays + 1;
-  final plate = 'PL. ${day.toString().padLeft(3, '0')}';
-  final tip = switch (now.hour) {
-    >= 5 && < 11 => 'Lumière franche matinale · Contrôle des volumes',
-    >= 11 && < 17 => 'Soleil zénithal · Test des brise-soleil et claustras',
-    >= 17 && < 19 => 'Heure dorée équatoriale · Façades de présentation',
-    _ => 'Ambiance nocturne après averse · Reflets et gorges LED',
-  };
-  const briefs = [
-    'Villa R+2 sur parcelle clôturée avec claustras terre cuite et portail anthracite',
-    'Immeuble d’angle R+3 avec double façade ventilée et parking ombragé',
-    'Coupe axonométrique BTP : semelles, longrines, poteaux-poutres et dalle',
-    'Patio tropical minéral en pierre basaltique avec bassin miroir et bois iroko',
-    'Robe de soirée structurée en pagne wax premium, soie noire et broderies fil d’or',
-  ];
-  return (plate, tip, briefs[day % briefs.length]);
+void main() {
+  runApp(const ArchiPromptApp());
 }
 
-class AppRoot extends StatefulWidget {
-  const AppRoot({super.key});
+class ArchiPromptApp extends StatelessWidget {
+  const ArchiPromptApp({super.key});
+
   @override
-  State<AppRoot> createState() => _AppRootState();
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      title: 'Archi-Prompt IA by P.-Müller',
+      debugShowCheckedModeBanner: false,
+      theme: ThemeData.dark().copyWith(
+        scaffoldBackgroundColor: const Color(0xFF0E0E10),
+        primaryColor: const Color(0xFFD4AF37),
+        colorScheme: const ColorScheme.dark(
+          primary: Color(0xFFD4AF37),
+          secondary: Color(0xFFD4AF37),
+          surface: Color(0xFF18181B),
+        ),
+      ),
+      home: const MainNavigationScreen(),
+    );
+  }
 }
 
-class _AppRootState extends State<AppRoot> {
-  int launchMode = 0;
-  int launchNonce = 0;
+class SpecialtyData {
+  final String name;
+  final IconData icon;
+  final String defaultInputHint;
+  final List<String> plotLabels;
+  final List<String> plotEn;
+  final List<String> shotLabels;
+  final List<String> shotEn;
+  final List<String> styleLabels;
+  final List<String> styleEn;
+  final String matTropicalEn;
+  final String matTemperateEn;
 
-  void setLaunchMode(int mode, {bool replay = false}) {
-    setState(() {
-      launchMode = mode;
-      if (replay) launchNonce++;
-    });
+  const SpecialtyData({
+    required this.name,
+    required this.icon,
+    required this.defaultInputHint,
+    required this.plotLabels,
+    required this.plotEn,
+    required this.shotLabels,
+    required this.shotEn,
+    required this.styleLabels,
+    required this.styleEn,
+    required this.matTropicalEn,
+    required this.matTemperateEn,
+  });
+}
+
+class MainNavigationScreen extends StatefulWidget {
+  const MainNavigationScreen({super.key});
+
+  @override
+  State<MainNavigationScreen> createState() => _MainNavigationScreenState();
+}
+
+class _MainNavigationScreenState extends State<MainNavigationScreen> {
+  // 0: Accueil, 1: Prompts, 2: Rendu surréaliste, 3: Favoris, 4: Profil
+  int navIndex = 0;
+  // 0: Archi, 1: Intérieur, 2: BTP, 3: Paysage, 4: Couture
+  int specialtyIndex = 0;
+
+  int plot = 0;
+  int shot = 0;
+  int sty = 0;
+  int rat = 0;
+  int eng = 0;
+  bool tropical = true;
+  bool forceSurreal = false;
+  int surrealLvl = 0;
+  final Set<int> selectedMotifs = {};
+  final List<String> favorites = [
+    'dense urban walled plot, ventilated breeze blocks, raw board-formed concrete and brushed gold accents, tropical bioclimatic design --ar 16:9 --v 6.1 --style raw',
+  ];
+
+  final TextEditingController _customIdeaCtrl = TextEditingController();
+
+  final List<String> ratios = ['16:9', '4:3', '1:1', '9:16', '21:9'];
+  final List<String> engines = ['Midjourney v6.1', 'D5 / Lumion IA', 'ControlNet Sketch'];
+  final List<String> surrealLevels = ['Subtil', 'Onirique', 'Zéro Gravité'];
+  final List<String> motifsLabels = [
+    'Miroir d\'eau infini',
+    'Volumes en lévitation',
+    'Brume dorée & rayons',
+    'Géométrie Escher',
+    'Flore flottante',
+  ];
+
+  static const Color kGold = Color(0xFFD4AF37);
+  static const Color kCardBg = Color(0xFF1A1A1D);
+  static const Color kCircleBg = Color(0xFF1F1F23);
+
+  final List<SpecialtyData> specialties = const [
+    // 0: ARCHI
+    SpecialtyData(
+      name: 'Archi',
+      icon: Icons.apartment_rounded,
+      defaultInputHint: 'Villa R+2 en béton brut suspendue...',
+      plotLabels: ['Parcelle murée', 'Angle R+2/R+3', 'Terrain en pente', 'Villa patio'],
+      plotEn: [
+        'dense urban walled plot, rendered perimeter wall with ventilated breeze blocks, motorized anthracite gate',
+        'urban corner plot R+2 to R+3, articulated dual street facades, clean sidewalk setback, ground parking',
+        'sloped terrain plot, local basalt stone retaining base, cantilevered terrace overlooking horizon',
+        'contemporary courtyard villa with central atrium and shaded verandas',
+      ],
+      shotLabels: ['Façade rue 24mm', 'Jardin & piscine', 'Séjour double hauteur', 'Nocturne après pluie'],
+      shotEn: [
+        'street facade hero shot in crisp daylight, eye level 24mm tilt-shift',
+        'rear garden and reflecting pool facade view, shaded outdoor lounge',
+        'double-height interior living room connected to terrace, warm recessed LED ceiling',
+        'accented nocturnal view after tropical rain, warm interior glow and wet stone reflections',
+      ],
+      styleLabels: ['Béton & Or', 'Nocturne', 'Surréaliste poétique', 'Brutalisme basalte'],
+      styleEn: [
+        'raw board-formed concrete and brushed gold accents',
+        'accented nocturnal lighting, glowing warm glass volumes',
+        'surrealist architectural rendering engine, gravity-defying cantilever, dreamlike poise',
+        'monumental sculptural brutalism, dark basalt stone and anthracite metal',
+      ],
+      matTropicalEn: 'tropical bioclimatic design, deep roof overhangs, terracotta breeze blocks, iroko louvers, black anodized aluminum',
+      matTemperateEn: 'temperate architectural detailing, clean facade joints, triple-glazed curtain wall, natural limestone',
+    ),
+
+    // 1: INTÉRIEUR
+    SpecialtyData(
+      name: 'Intérieur',
+      icon: Icons.weekend_outlined,
+      defaultInputHint: 'Salon cathédrale travertin & laiton...',
+      plotLabels: ['Salon cathédrale', 'Cuisine îlot pierre', 'Suite hôtel luxe', 'Espace coworking'],
+      plotEn: [
+        'open-plan luxury living room with double-height ceiling, mezzanine and bespoke sofa',
+        'minimalist contemporary kitchen with monolithic natural stone island and hidden cabinetry',
+        'executive boutique hotel suite with custom integrated walnut millwork and warm textiles',
+        'modern coworking lounge with acoustic wooden slats, indoor planters and ergonomic seating',
+      ],
+      shotLabels: ['Grand angle 24mm', 'Gros plan mobilier', 'Plan 3D isométrique', 'Lumière rasante'],
+      shotEn: [
+        'wide-angle interior architectural photography, 24mm lens, straight verticals, natural daylight',
+        'intimate vignette close-up on bespoke furniture textures, fabric weave and ambient lighting',
+        'isometric 3D cutaway floor plan showing spatial flow, zoning and custom furnishing',
+        'dramatic grazing sunlight casting soft shadows across textured plaster walls',
+      ],
+      styleLabels: ['Luxe minimaliste', 'Nocturne feutré', 'Chaleureux organique', 'Avant-garde'],
+      styleEn: [
+        'quiet luxury minimalist interior, travertine stone, bouclé fabric and brushed brass details',
+        'moody nocturnal interior lighting, hidden cove LEDs, sculptural pendant lamps',
+        'warm organic modern design, earthy limewash walls, curved oak furniture and linen',
+        'avant-garde sculptural interior with monolithic forms and gallery-like atmosphere',
+      ],
+      matTropicalEn: 'tropical indoor-outdoor living, ceiling fans, woven rattan accents, terrazzo flooring, lush indoor palms',
+      matTemperateEn: 'herringbone oak parquet, honed Carrara marble, matte black steel hardware, soft wool rugs',
+    ),
+
+    // 2: BTP
+    SpecialtyData(
+      name: 'BTP',
+      icon: Icons.construction_rounded,
+      defaultInputHint: 'Axonométrie fondations & ferraillage R+3...',
+      plotLabels: ['Pont béton/acier', 'Ossature immeuble', 'Fouilles & Soutènement', 'Réseau VRD'],
+      plotEn: [
+        'reinforced concrete and structural steel box-girder bridge construction over wide river',
+        'high-rise commercial building reinforced concrete structural skeleton during active construction',
+        'deep underground foundation excavation with secant pile retaining walls, tiebacks and tower cranes',
+        'civil engineering urban drainage and underground utility infrastructure trench network',
+      ],
+      shotLabels: ['Axonométrie ferraillage', 'Inspection drone', 'Maquette BIM 3D', 'Coupe technique'],
+      shotEn: [
+        'exploded structural axonometric cutaway showing isolated footings, ground beams, RC columns, slabs and rebar',
+        'high-resolution drone aerial inspection view of active civil engineering construction site',
+        'technical BIM 3D coordination model render with color-coded MEP ducts and structural framing',
+        'detailed architectural and structural cross-section cutaway showing foundation layers and soil strata',
+      ],
+      styleLabels: ['Rendu BIM 3D', 'Chantier réel', 'Schéma technique', 'Ouvrage monumental'],
+      styleEn: [
+        'clean Navisworks and Revit BIM 3D visualization, crisp lighting, technical precision',
+        'hyper-realistic civil engineering photography, crisp industrial details, realistic concrete formwork',
+        'clear educational engineering illustration with clean linework and shaded structural components',
+        'monumental infrastructure engineering aesthetic, dramatic scale and structural clarity',
+      ],
+      matTropicalEn: 'tropical climate civil engineering, heavy stormwater drainage channels, laterite soil stabilization, corrosion-resistant concrete',
+      matTemperateEn: 'high-strength post-tensioned concrete, structural weathering steel, precision bolted steel connections',
+    ),
+
+    // 3: PAYSAGE
+    SpecialtyData(
+      name: 'Paysage',
+      icon: Icons.park_outlined,
+      defaultInputHint: 'Jardin tropical avec miroir d\'eau...',
+      plotLabels: ['Parc & Berges', 'Jardin piscine', 'Toiture végétale', 'Place publique'],
+      plotEn: [
+        'urban waterfront public park with wooden boardwalks, tiered rain gardens and cycle paths',
+        'luxury tropical resort courtyard with infinity lap pool, sunken firepit lounge and stepping stones',
+        'bioclimatic rooftop garden terrace with wooden pergola, raised planters and panoramic city view',
+        'contemporary civic plaza with geometric water mirrors, granite paving and sculptural benches',
+      ],
+      shotLabels: ['Plan masse aérien', 'Allée piétonne', 'Crépuscule éclairage', 'Bord de bassin'],
+      shotEn: [
+        'bird-eye aerial masterplan perspective showing circulation paths, zoning and tree canopy layers',
+        'eye-level pedestrian pathway view dappled with warm sunlight filtering through foliage',
+        'eye-level pedestrian pathway view dappled with warm sunlight filtering through foliage',
+        'twilight landscape photography highlighting warm uplighting on trees and water reflections',
+        'low-angle reflection view across still water basin towards landscaped pavilion',
+      ],
+      styleLabels: ['Oasis luxuriante', 'Minimalisme minéral', 'Scénographie nocturne', 'Écologique'],
+      styleEn: [
+        'lush multi-layered botanical sanctuary, rich foliage textures and tranquil water elements',
+        'architectural minimalist landscape, clean gravel beds, monolithic stone planters and clipped hedges',
+        'dramatic evening landscape lighting design, glowing bollards and illuminated tree canopies',
+        'sustainable ecological landscape design, bioswales, permeable paving and biodiversity',
+      ],
+      matTropicalEn: 'equatorial tropical flora, royal palms, monstera, heliconia, crushed laterite paths, weathered iroko decking',
+      matTemperateEn: 'temperate ornamental grasses, Japanese maples, architectural boulders, natural bluestone pavers',
+    ),
+
+    // 4: COUTURE
+    SpecialtyData(
+      name: 'Couture',
+      icon: Icons.checkroom_outlined,
+      defaultInputHint: 'Robe sculpturale origami noir & or...',
+      plotLabels: ['Atelier couture', 'Défilé podium', 'Studio minimaliste', 'Gala tapis rouge'],
+      plotEn: [
+        'haute couture tailoring workshop, wooden dressmaker mannequin, pattern drafting table, warm atelier light',
+        'high fashion runway catwalk show, dramatic architectural spotlighting, sleek dark floor reflections',
+        'minimalist luxury fashion photography studio, softbox rim lighting, crisp fabric drape',
+        'evening gala red-carpet look under warm golden ambient lights, dramatic shadows',
+      ],
+      shotLabels: ['Portrait 85mm', 'Macro tissage', 'Patron & Coupe', 'Lookbook dynamique'],
+      shotEn: [
+        'full-body editorial fashion portrait, 85mm lens, sharp garment silhouette and tailoring lines',
+        'macro close-up on intricate stitching, structured pleats, lapels and bespoke fabric weave',
+        'flat-lay fashion illustration and technical sewing pattern blueprint with measurements and fabric swatches',
+        'avant-garde lookbook campaign shot, dynamic movement, sculpted garment structure',
+      ],
+      styleLabels: ['Origami sculptural', 'Noir & Broderie or', 'Éditorial nocturne', 'Tailoring pur'],
+      styleEn: [
+        'surrealist sculptural avant-garde fashion, architectural origami folds, gravity-defying silhouette',
+        'deep matte black fabric paired with metallic gold thread embroidery and structured shoulders',
+        'moody nocturnal luxury editorial, rich contrast and warm golden highlights',
+        'monumental minimalist tailoring, heavy structured wool, raw linen and sharp geometric cuts',
+      ],
+      matTropicalEn: 'authentic African wax print textiles, woven raffia accents, rich silk, hand-dyed indigo cotton, gold filigree',
+      matTemperateEn: 'fine Italian wool, structured organza, raw silk, tailored satin finish',
+    ),
+  ];
+
+  String buildPrompt({bool surrealOverride = false}) {
+    final current = specialties[specialtyIndex];
+    final safePlot = plot < current.plotEn.length ? plot : 0;
+    final safeShot = shot < current.shotEn.length ? shot : 0;
+    final safeSty = sty < current.styleEn.length ? sty : 0;
+
+    final customNote = _customIdeaCtrl.text.trim();
+    final contextEn = current.plotEn[safePlot];
+    final shotEn = current.shotEn[safeShot];
+    final isSurrealActive = forceSurreal || surrealOverride || navIndex == 2;
+    final effectiveStyle = isSurrealActive ? 0 : safeSty;
+    final styleEn = current.styleEn[effectiveStyle];
+    final matEn = tropical ? current.matTropicalEn : current.matTemperateEn;
+
+    String surrealBoost = '';
+    if (isSurrealActive) {
+      final surrealBase = [
+        'subtle surrealist atmosphere, poetic reflection, hyper-detailed photorealism',
+        'dreamlike surrealist composition, monolithic floating planes, dramatic chiaroscuro',
+        'zero-gravity surrealist vision, suspended architectural masses defying physics, ethereal horizon',
+      ];
+      final motifsEn = <String>[];
+      if (selectedMotifs.contains(0)) motifsEn.add('endless mirror water reflection');
+      if (selectedMotifs.contains(1)) motifsEn.add('levitating structural volume');
+      if (selectedMotifs.contains(2)) motifsEn.add('golden equatorial mist and volumetric light rays');
+      if (selectedMotifs.contains(3)) motifsEn.add('impossible escher-inspired spatial geometry');
+      if (selectedMotifs.contains(4)) motifsEn.add('floating lush tropical flora');
+
+      surrealBoost = [surrealBase[surrealLvl], ...motifsEn].join(', ');
+    }
+
+    final engTailOptions = [
+      '--ar ${ratios[rat]} --v 6.1 --style raw',
+      'composed in ${ratios[rat]} ratio, crisp photography, balanced global illumination, 8k',
+      'ControlNet Canny and Depth lock, preserve input sketch geometry, ${ratios[rat]} frame',
+    ];
+
+    final out = <String>[
+      if (customNote.isNotEmpty) customNote,
+      contextEn,
+      shotEn,
+      styleEn,
+      matEn,
+      surrealBoost,
+      engTailOptions[eng],
+    ].where((s) => s.trim().isNotEmpty).toList();
+
+    return out.join(', ');
+  }
+
+  void _copyPrompt(String prompt) {
+    Clipboard.setData(ClipboardData(text: prompt));
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text(
+          'Prompt copié dans le presse-papiers !',
+          style: TextStyle(color: Colors.black, fontWeight: FontWeight.bold),
+        ),
+        backgroundColor: kGold,
+        behavior: SnackBarBehavior.floating,
+        duration: Duration(seconds: 2),
+      ),
+    );
+  }
+
+  Widget _buildFiveCircularSpecialties() {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 14),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: List.generate(specialties.length, (idx) {
+          final item = specialties[idx];
+          final isSelected = specialtyIndex == idx;
+          return Expanded(
+            child: GestureDetector(
+              onTap: () {
+                setState(() {
+                  specialtyIndex = idx;
+                  plot = 0;
+                  shot = 0;
+                  sty = 0;
+                });
+              },
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  AnimatedContainer(
+                    duration: const Duration(milliseconds: 200),
+                    width: 56,
+                    height: 56,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: isSelected ? kGold.withOpacity(0.16) : kCircleBg,
+                      border: Border.all(
+                        color: isSelected ? kGold : Colors.white12,
+                        width: isSelected ? 1.6 : 1.0,
+                      ),
+                    ),
+                    child: Icon(
+                      item.icon,
+                      size: 24,
+                      color: isSelected ? kGold : Colors.white70,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    item.name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: isSelected ? kGold : Colors.white70,
+                      fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          );
+        }),
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
-    final shell = ShellPage(
-      launchMode: launchMode,
-      onLaunchModeChanged: (m) => setLaunchMode(m),
-      onReplayLaunch: () => setLaunchMode(launchMode, replay: true),
-    );
-    final k = ValueKey('$launchMode-$launchNonce');
-    return switch (launchMode) {
-      0 => StudioIntroPage(key: k, child: shell),
-      1 => ElevationLaunchPage(key: k, child: shell),
-      2 => SolarLouversLaunchPage(key: k, child: shell),
-      3 => LouverShutterEntry(key: k, child: shell),
-      _ => StampVisaLaunch(key: k, child: shell),
-    };
-  }
-}
+    final currentSpec = specialties[specialtyIndex];
+    final prompt = buildPrompt();
 
-class ShellPage extends StatefulWidget {
-  final int launchMode;
-  final ValueChanged<int> onLaunchModeChanged;
-  final VoidCallback onReplayLaunch;
-  const ShellPage({
-    super.key,
-    required this.launchMode,
-    required this.onLaunchModeChanged,
-    required this.onReplayLaunch,
-  });
-  @override
-  State<ShellPage> createState() => _ShellPageState();
-}
+    return Scaffold(
+      appBar: AppBar(
+        backgroundColor: const Color(0xFF0E0E10),
+        elevation: 0,
+        title: const Text(
+          'Archi-Prompt IA by P.-Müller',
+          style: TextStyle(
+            color: Colors.white,
+            fontSize: 18,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+      ),
+      body: IndexedStack(
+        index: navIndex,
+        children: [
+          // ONGLET 0 : ACCUEIL
+          ListView(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+            children: [
+              Container(
+                padding: const EdgeInsets.all(18),
+                decoration: BoxDecoration(
+                  color: kCardBg,
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: kGold.withOpacity(0.45)),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'Archi-Prompt IA by P.-Müller',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 17,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      'Série cohérente • Parcelles urbaines • ${tropical ? "Climat tropical" : "Climat tempéré"}',
+                      style: TextStyle(
+                        color: kGold.withOpacity(0.85),
+                        fontSize: 12.5,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 16),
 
-class _ShellPageState extends State<ShellPage> {
-  int tab = 0, cat = 0, plot = 0, shot = 0, sty = 0, eng = 0, rat = 1, mdl = 0, res = 0;
-  int surrealLvl = 1;
-  final selectedMotifs = <int>{0, 2};
-  bool tropical = true, dark = true, autoSave = true, heroFav = true;
-  final desc = TextEditingController(
-    text: "Villa R+2 en béton brut suspendue au-dessus d'un miroir d'eau",
-  );
-  final favs = <String>[
-    'Villa Console · Surréaliste — cantilevered concrete villa above reflecting pool --ar 16:9',
-  ];
-  String lastPrompt = '', lastNeg = '', lastSurrealPrompt = '';
-
-  bool get isFashion => cat == 4;
-
-  @override
-  void dispose() {
-    desc.dispose();
-    super.dispose();
-  }
-
-  String buildNeg() => isFashion
-      ? [
-          'deformed hands, extra fingers, distorted face, asymmetrical eyes, blurry fabric texture',
-          'low resolution, messy seams, floating limbs, watermark, signature, text',
-        ].join(', ')
-      : [
-          'warped perspective lines, impossible stairs, crooked windows, blurry textures',
-          'low resolution, messy power lines, watermark, signature, text',
-          if (tropical) 'snow, frost, autumn leaves, steep alpine roof, pine siding',
-        ].join(', ');
-
-  String buildPrompt({bool forceSurreal = false}) {
-    final contextEn = isFashion
-        ? [
-            'haute couture tailoring workshop, wooden dressmaker mannequin, pattern drafting table, warm atelier light',
-            'high-fashion runway catwalk show, dramatic architectural spotlighting, sleek dark floor reflections',
-            'minimalist luxury fashion photography studio, softbox rim lighting, crisp fabric drape',
-          ][plot]
-        : [
-            'dense urban walled plot, rendered perimeter wall with ventilated breeze blocks, motorized anthracite gate, shaded parking',
-            'urban corner plot R+2 to R+3, articulated dual street facades, clean sidewalk setback, ground parking',
-            'sloped terrain plot, local basalt stone retaining base, cantilevered terrace overlooking horizon',
-          ][plot];
-
-    final shotEn = isFashion
-        ? [
-            'full-body editorial fashion portrait, 85mm lens, sharp garment silhouette and tailoring lines',
-            'macro close-up on intricate stitching, structured pleats, lapels and bespoke fabric weave',
-            'flat-lay fashion illustration and technical sewing pattern blueprint with measurements and fabric swatches',
-            'evening gala red-carpet look under warm golden ambient lights, dramatic shadows',
-            'avant-garde lookbook campaign shot, dynamic movement, sculpted garment structure',
-          ][shot]
-        : [
-            'street facade hero shot in crisp daylight, eye-level 24mm tilt-shift',
-            'rear garden and reflecting pool facade view, shaded outdoor lounge',
-            'double-height interior living room connected to terrace, warm recessed LED ceiling',
-            'accented nocturnal view after tropical rain, warm interior glow and wet stone reflections',
-            'exploded structural axonometric cutaway showing footings, ground beams, RC columns, slabs and rebar',
-          ][shot];
-
-    final effectiveStyle = forceSurreal ? 0 : sty;
-    final styleEn = isFashion
-        ? [
-            'surrealist sculptural avant-garde fashion, architectural origami folds, gravity-defying silhouette',
-            'deep matte black fabric paired with metallic gold thread embroidery and structured shoulders',
-            'moody nocturnal luxury editorial, rich contrast and warm golden highlights',
-            'monumental minimalist tailoring, heavy structured wool, raw linen and sharp geometric cuts',
-          ][effectiveStyle]
-        : [
-            'surrealist architectural rendering engine, gravity-defying cantilever, dreamlike poise',
-            'raw board-formed concrete and brushed gold accents',
-            'accented nocturnal lighting, glowing warm glass volumes',
-            'monumental sculptural brutalism, dark basalt stone and anthracite metal',
-          ][effectiveStyle];
-
-    final matEn = isFashion
-        ? (tropical
-            ? 'authentic African wax print textiles, woven raffia accents, rich silk, hand-dyed indigo cotton, gold filigree'
-            : 'fine Italian wool, structured organza, raw silk, tailored satin finish')
-        : (tropical
-            ? 'tropical bioclimatic design, deep roof overhangs, terracotta breeze blocks, iroko louvers, black anodized aluminum, palms'
-            : 'temperate architectural detailing, clean facade joints');
-
-    final surrealBoost = forceSurreal
-        ? [
-            [
-              'subtle surrealist atmosphere, poetic reflection, hyper-detailed photorealism',
-              'dreamlike surrealist composition, monolithic floating planes, dramatic chiaroscuro',
-              'zero-gravity surrealist vision, suspended architectural masses defying physics, ethereal horizon',
-            ][surrealLvl],
-            if (selectedMotifs.contains(0)) 'endless mirror water reflection',
-            if (selectedMotifs.contains(1)) 'levitating structural volume',
-            if (selectedMotifs.contains(2)) 'golden equatorial mist and volumetric light rays',
-            if (selectedMotifs.contains(3)) 'impossible Escher-inspired spatial geometry',
-            if (selectedMotifs.contains(4)) 'floating lush tropical flora',
-          ].join(', ')
-        : '';
-
-    final engTail = [
-      '--ar ${ratios[rat]} --v 6.1 --style raw',
-      'composed in ${ratios[rat]} ratio, crisp photography, balanced light',
-      'ControlNet Canny and Depth lock, preserve input sketch geometry, ${ratios[rat]} frame',
-    ][eng];
-
-    final out = [
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+                decoration: BoxDecoration(
+                  color: kCardBg,
+                  borderRadius: BorderRadius.circular(30),
