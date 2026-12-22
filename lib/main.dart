@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -387,26 +388,35 @@ class _ShellPageState extends State<ShellPage> {
     );
   }
 }
-
-class StudioIntroPage extends StatefulWidget {
+class _LaunchFrame extends StatefulWidget {
   final Widget child;
-  const StudioIntroPage({super.key, required this.child});
+  final Duration duration;
+  final Widget Function(BuildContext, double) builder;
+  const _LaunchFrame({super.key, required this.child, required this.duration, required this.builder});
   @override
-  State<StudioIntroPage> createState() => _StudioIntroPageState();
+  State<_LaunchFrame> createState() => _LaunchFrameState();
 }
 
-class _StudioIntroPageState extends State<StudioIntroPage> with SingleTickerProviderStateMixin {
+class _LaunchFrameState extends State<_LaunchFrame> with SingleTickerProviderStateMixin {
   late final AnimationController _ctrl;
   bool _done = false;
+
   @override
   void initState() {
     super.initState();
-    _ctrl = AnimationController(vsync: this, duration: const Duration(milliseconds: 2200))
-      ..addStatusListener((s) { if (s == AnimationStatus.completed && mounted) setState(() => _done = true); })
+    _ctrl = AnimationController(vsync: this, duration: widget.duration)
+      ..addStatusListener((s) {
+        if (s == AnimationStatus.completed && mounted) setState(() => _done = true);
+      })
       ..forward();
   }
+
   @override
-  void dispose() { _ctrl.dispose(); super.dispose(); }
+  void dispose() {
+    _ctrl.dispose();
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
     if (_done) return widget.child;
@@ -419,15 +429,193 @@ class _StudioIntroPageState extends State<StudioIntroPage> with SingleTickerProv
           color: bg,
           child: AnimatedBuilder(
             animation: _ctrl,
-            builder: (c, ch) {
-              final t = Curves.easeOutCubic.transform(_ctrl.value);
-              final alpha = ((_ctrl.value - 0.35) / 0.45).clamp(0.0, 1.0);
-              return Stack(fit: StackFit.expand, children: [
-                CustomPaint(painter: _DraftingAxesPainter(t)),
-                Center(child: Opacity(opacity: alpha, child: Column(mainAxisSize: MainAxisSize.min, children: [
-                  Container(padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 5), decoration: BoxDecoration(border: Border.all(color: gold.withValues(alpha: 0.7))), child: const Text('PLANCHE 00 · ATELIER', style: TextStyle(color: gold, fontSize: 10, letterSpacing: 2.2, decoration: TextDecoration.none))),
-                  const SizedBox(height: 16),
-                  const Text('ARCHI-PROMPT IA', style: TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w700, letterSpacing: 3.2, decoration: TextDecoration.none)),
-                  const SizedBox(height: 6),
-                  const Text('BY P.-MÜLLER', style: TextStyle(color: gold, fontSize: 12, letterSpacing: 3.8, decoration: TextDecoration.none)),
-                ]))),
+            builder: (c, _) => widget.builder(c, _ctrl.value),
+          ),
+        ),
+      ),
+    ]);
+  }
+}
+
+Widget _studioBadge(String code, double opacity) => Opacity(
+  opacity: opacity.clamp(0.0, 1.0),
+  child: Column(mainAxisSize: MainAxisSize.min, children: [
+    Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 5),
+      decoration: BoxDecoration(border: Border.all(color: gold.withValues(alpha: 0.75))),
+      child: Text(code, style: const TextStyle(color: gold, fontSize: 10, letterSpacing: 2.2, decoration: TextDecoration.none)),
+    ),
+    const SizedBox(height: 16),
+    const Text('ARCHI-PROMPT IA', style: TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w700, letterSpacing: 3.2, decoration: TextDecoration.none)),
+    const SizedBox(height: 6),
+    const Text('BY P.-MÜLLER', style: TextStyle(color: gold, fontSize: 12, letterSpacing: 3.8, decoration: TextDecoration.none)),
+  ]),
+);
+
+// 0 · Planche & Axes
+class StudioIntroPage extends StatelessWidget {
+  final Widget child;
+  const StudioIntroPage({super.key, required this.child});
+  @override
+  Widget build(BuildContext context) => _LaunchFrame(
+    child: child,
+    duration: const Duration(milliseconds: 2200),
+    builder: (c, v) {
+      final t = Curves.easeOutCubic.transform(v);
+      return Stack(fit: StackFit.expand, children: [
+        CustomPaint(painter: _DraftingAxesPainter(t)),
+        Center(child: _studioBadge('PLANCHE 00 · ATELIER', (v - 0.35) / 0.45)),
+      ]);
+    },
+  );
+}
+
+class _DraftingAxesPainter extends CustomPainter {
+  final double t;
+  _DraftingAxesPainter(this.t);
+  @override
+  void paint(Canvas canvas, Size s) {
+    final g = Paint()..color = gold.withValues(alpha: 0.14)..strokeWidth = 0.8;
+    final a = Paint()..color = gold.withValues(alpha: 0.55)..strokeWidth = 1.2;
+    const step = 48.0;
+    for (double x = 0; x < s.width; x += step) {
+      canvas.drawLine(Offset(x, 0), Offset(x, s.height * t), g);
+    }
+    for (double y = 0; y < s.height; y += step) {
+      canvas.drawLine(Offset(0, y), Offset(s.width * t, y), g);
+    }
+    canvas.drawLine(Offset(0, s.height * 0.5), Offset(s.width * t, s.height * 0.5), a);
+    canvas.drawLine(Offset(s.width * 0.5, 0), Offset(s.width * 0.5, s.height * t), a);
+  }
+  @override
+  bool shouldRepaint(_DraftingAxesPainter old) => old.t != t;
+}
+
+// 1 · Coupe & console
+class ElevationLaunchPage extends StatelessWidget {
+  final Widget child;
+  const ElevationLaunchPage({super.key, required this.child});
+  @override
+  Widget build(BuildContext context) => _LaunchFrame(
+    child: child,
+    duration: const Duration(milliseconds: 2200),
+    builder: (c, v) {
+      final t = Curves.easeOutCubic.transform(v);
+      return Stack(fit: StackFit.expand, children: [
+        CustomPaint(painter: _ElevationPainter(t)),
+        Align(alignment: const Alignment(0, 0.45), child: _studioBadge('COUPE AA · PORTE-À-FAUX', (v - 0.4) / 0.4)),
+      ]);
+    },
+  );
+}
+
+class _ElevationPainter extends CustomPainter {
+  final double t;
+  _ElevationPainter(this.t);
+  @override
+  void paint(Canvas canvas, Size s) {
+    final p = Paint()..color = gold..style = PaintingStyle.stroke..strokeWidth = 1.6;
+    final fill = Paint()..color = gold.withValues(alpha: 0.15);
+    final baseY = s.height * 0.45;
+    final cx = s.width * 0.32;
+    canvas.drawLine(Offset(24, baseY), Offset(24 + (s.width - 48) * t, baseY), p);
+    final core = Rect.fromLTWH(cx, baseY - 120 * t, 46, 120 * t);
+    canvas.drawRect(core, fill);
+    canvas.drawRect(core, p);
+    final cant = Rect.fromLTWH(cx + 46, baseY - 120 * t, 140 * t, 36);
+    canvas.drawRect(cant, fill);
+    canvas.drawRect(cant, p);
+  }
+  @override
+  bool shouldRepaint(_ElevationPainter old) => old.t != t;
+}
+
+// 2 · Course solaire
+class SolarLouversLaunchPage extends StatelessWidget {
+  final Widget child;
+  const SolarLouversLaunchPage({super.key, required this.child});
+  @override
+  Widget build(BuildContext context) => _LaunchFrame(
+    child: child,
+    duration: const Duration(milliseconds: 2200),
+    builder: (c, v) {
+      final t = Curves.easeInOutCubic.transform(v);
+      return Stack(fit: StackFit.expand, children: [
+        CustomPaint(painter: _SolarPainter(t)),
+        Align(alignment: const Alignment(0, 0.35), child: _studioBadge('AZIMUT 04°S · ÉQUATEUR', (v - 0.3) / 0.45)),
+      ]);
+    },
+  );
+}
+
+class _SolarPainter extends CustomPainter {
+  final double t;
+  _SolarPainter(this.t);
+  @override
+  void paint(Canvas canvas, Size s) {
+    final arc = Paint()..color = gold.withValues(alpha: 0.45)..style = PaintingStyle.stroke..strokeWidth = 1.2;
+    final r = s.width * 0.38;
+    final c = Offset(s.width * 0.5, s.height * 0.45);
+    canvas.drawArc(Rect.fromCircle(center: c, radius: r), math.pi, math.pi, false, arc);
+    final ang = math.pi + math.pi * t;
+    final sun = Offset(c.dx + r * math.cos(ang), c.dy + r * math.sin(ang));
+    canvas.drawCircle(sun, 16, Paint()..color = gold.withValues(alpha: 0.25));
+    canvas.drawCircle(sun, 6, Paint()..color = gold);
+  }
+  @override
+  bool shouldRepaint(_SolarPainter old) => old.t != t;
+}
+
+// 3 · Volet brise-soleil
+class LouverShutterEntry extends StatelessWidget {
+  final Widget child;
+  const LouverShutterEntry({super.key, required this.child});
+  @override
+  Widget build(BuildContext context) => _LaunchFrame(
+    child: child,
+    duration: const Duration(milliseconds: 2000),
+    builder: (c, v) {
+      final open = Curves.easeOutCubic.transform(v);
+      return Stack(fit: StackFit.expand, children: [
+        Column(children: List.generate(10, (i) => Expanded(
+          child: Transform(
+            alignment: Alignment.center,
+            transform: Matrix4.identity()..scale(1.0, (1.0 - open * 0.85).clamp(0.05, 1.0)),
+            child: Container(
+              margin: const EdgeInsets.symmetric(vertical: 2, horizontal: 18),
+              decoration: BoxDecoration(color: card, border: Border.all(color: gold.withValues(alpha: 0.45))),
+            ),
+          ),
+        ))),
+        Center(child: _studioBadge('CLAUSTRAS · VENTILATION', 1.0 - (v - 0.65).clamp(0.0, 0.35) / 0.35)),
+      ]);
+    },
+  );
+}
+
+// 4 · Tampon de visa
+class StampVisaLaunch extends StatelessWidget {
+  final Widget child;
+  const StampVisaLaunch({super.key, required this.child});
+  @override
+  Widget build(BuildContext context) => _LaunchFrame(
+    child: child,
+    duration: const Duration(milliseconds: 2000),
+    builder: (c, v) {
+      final scale = v < 0.35 ? 1.8 - (v / 0.35) * 0.8 : 1.0;
+      return Center(
+        child: Transform.rotate(
+          angle: -0.06,
+          child: Transform.scale(
+            scale: scale,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 18),
+              decoration: BoxDecoration(border: Border.all(color: gold, width: 2.2)),
+              child: _studioBadge('VISA · BON POUR EXÉCUTION', v / 0.3),
+            ),
+          ),
+        ),
+      );
+    },
+  );
+}
