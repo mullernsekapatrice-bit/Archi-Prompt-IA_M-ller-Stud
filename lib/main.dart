@@ -1,3 +1,4 @@
+import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -73,10 +74,20 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
   int sty = 0;
   int rat = 0;
   int eng = 0;
+
+  // Sous-sélections spécialisées BTP & Couture
+  int btpPhase = 0; // 0: Semelles, 1: Socles, 2: Longrines, 3: Élévation, 4: Dalle, 5: Toiture
+  int coutureMode = 0; // 0: Stylisme, 1: Modélisme Patron, 2: Moulage Mannequin, 3: Défilé
+
   bool tropical = true;
   bool forceSurreal = false;
   int surrealLvl = 0;
   final Set<int> selectedMotifs = {};
+
+  // Génération d'image directe
+  String? generatedImageUrl;
+  int imageSeed = 42;
+
   final List<String> favorites = [
     'dense urban walled plot, ventilated breeze blocks, raw board-formed concrete and brushed gold accents, tropical bioclimatic design --ar 16:9 --v 6.1 --style raw',
   ];
@@ -92,6 +103,40 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
     'Brume dorée & rayons',
     'Géométrie Escher',
     'Flore flottante',
+  ];
+
+  // Phasing Chantier BTP
+  final List<String> btpPhaseLabels = [
+    '1. Semelles',
+    '2. Socles',
+    '3. Longrines',
+    '4. Élévation',
+    '5. Dalle',
+    '6. Toiture',
+  ];
+
+  final List<String> btpPhaseEn = [
+    'active construction site foundation excavation trench, lean concrete blinding layer, isolated reinforced concrete pad footings (semelles isolées) with exposed steel rebar cages and starter bars',
+    'reinforced concrete foundation pedestals and starter columns (socles et amorces de poteaux) emerging from footings, wooden formwork and vertical steel reinforcement bars',
+    'reinforced concrete ground tie beams (longrines de redressement) connecting foundation pedestals, timber shuttering, compacted laterite backfill between foundation grid',
+    'superstructure masonry elevation stage, hollow concrete block walls (agglos), reinforced concrete column formwork, window lintels and horizontal tie beams',
+    'reinforced concrete floor slab construction (dalle pleine et plancher hourdis), dense steel rebar mesh grid, formwork props and shoring jacks before concrete pouring',
+    'roofing construction stage, structural steel and treated timber roof trusses (charpente), ribbed aluminum roofing sheets and rainwater gutter installation',
+  ];
+
+  // Outils Styliste & Modéliste Couture
+  final List<String> coutureModeLabels = [
+    'Croquis Styliste',
+    'Patron Modéliste',
+    'Moulage Mannequin',
+    'Défilé & Lookbook',
+  ];
+
+  final List<String> coutureModeEn = [
+    'fashion designer expressive watercolor and ink croquis illustration, elongated silhouette, garment drape annotations and fabric swatches on textured paper',
+    'technical fashion pattern-making flat-lay blueprint (patronage couture), 2D sewing pattern pieces with dart lines, seam allowances, grainline arrows, tailor chalk and measuring tape',
+    'haute couture draping on wooden dressmaker mannequin (moulage sur buste), pinned muslin toile and structured fabric folds in sunlit atelier',
+    'luxury editorial runway lookbook photography, bespoke tailored silhouette, crisp garment construction and dramatic studio lighting',
   ];
 
   static const Color kGold = Color(0xFFD4AF37);
@@ -163,472 +208,11 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
     SpecialtyData(
       name: 'BTP',
       icon: Icons.construction_rounded,
-      defaultInputHint: 'Axonométrie fondations & ferraillage R+3...',
-      plotLabels: ['Pont béton/acier', 'Ossature immeuble', 'Fouilles & Soutènement', 'Réseau VRD'],
+      defaultInputHint: 'Ferraillage semelles et longrines chantier R+3...',
+      plotLabels: ['Bâtiment R+2/R+3', 'Villa résidentielle', 'Ouvrage génie civil', 'Hangar industriel'],
       plotEn: [
-        'reinforced concrete and structural steel box-girder bridge construction over wide river',
-        'high-rise commercial building reinforced concrete structural skeleton during active construction',
-        'deep underground foundation excavation with secant pile retaining walls, tiebacks and tower cranes',
-        'civil engineering urban drainage and underground utility infrastructure trench network',
+        'multi-story R+3 reinforced concrete building construction site',
+        'modern residential villa structural frame construction site',
+        'civil engineering reinforced concrete infrastructure worksite',
+        'industrial warehouse reinforced concrete and steel structure site',
       ],
-      shotLabels: ['Axonométrie ferraillage', 'Inspection drone', 'Maquette BIM 3D', 'Coupe technique'],
-      shotEn: [
-        'exploded structural axonometric cutaway showing isolated footings, ground beams, RC columns, slabs and rebar',
-        'high-resolution drone aerial inspection view of active civil engineering construction site',
-        'technical BIM 3D coordination model render with color-coded MEP ducts and structural framing',
-        'detailed architectural and structural cross-section cutaway showing foundation layers and soil strata',
-      ],
-      styleLabels: ['Rendu BIM 3D', 'Chantier réel', 'Schéma technique', 'Ouvrage monumental'],
-      styleEn: [
-        'clean Navisworks and Revit BIM 3D visualization, crisp lighting, technical precision',
-        'hyper-realistic civil engineering photography, crisp industrial details, realistic concrete formwork',
-        'clear educational engineering illustration with clean linework and shaded structural components',
-        'monumental infrastructure engineering aesthetic, dramatic scale and structural clarity',
-      ],
-      matTropicalEn: 'tropical climate civil engineering, heavy stormwater drainage channels, laterite soil stabilization, corrosion-resistant concrete',
-      matTemperateEn: 'high-strength post-tensioned concrete, structural weathering steel, precision bolted steel connections',
-    ),
-
-    // 3: PAYSAGE
-    SpecialtyData(
-      name: 'Paysage',
-      icon: Icons.park_outlined,
-      defaultInputHint: 'Jardin tropical avec miroir d\'eau...',
-      plotLabels: ['Parc & Berges', 'Jardin piscine', 'Toiture végétale', 'Place publique'],
-      plotEn: [
-        'urban waterfront public park with wooden boardwalks, tiered rain gardens and cycle paths',
-        'luxury tropical resort courtyard with infinity lap pool, sunken firepit lounge and stepping stones',
-        'bioclimatic rooftop garden terrace with wooden pergola, raised planters and panoramic city view',
-        'contemporary civic plaza with geometric water mirrors, granite paving and sculptural benches',
-      ],
-      shotLabels: ['Plan masse aérien', 'Allée piétonne', 'Crépuscule éclairage', 'Bord de bassin'],
-      shotEn: [
-        'bird-eye aerial masterplan perspective showing circulation paths, zoning and tree canopy layers',
-        'eye-level pedestrian pathway view dappled with warm sunlight filtering through foliage',
-        'eye-level pedestrian pathway view dappled with warm sunlight filtering through foliage',
-        'twilight landscape photography highlighting warm uplighting on trees and water reflections',
-        'low-angle reflection view across still water basin towards landscaped pavilion',
-      ],
-      styleLabels: ['Oasis luxuriante', 'Minimalisme minéral', 'Scénographie nocturne', 'Écologique'],
-      styleEn: [
-        'lush multi-layered botanical sanctuary, rich foliage textures and tranquil water elements',
-        'architectural minimalist landscape, clean gravel beds, monolithic stone planters and clipped hedges',
-        'dramatic evening landscape lighting design, glowing bollards and illuminated tree canopies',
-        'sustainable ecological landscape design, bioswales, permeable paving and biodiversity',
-      ],
-      matTropicalEn: 'equatorial tropical flora, royal palms, monstera, heliconia, crushed laterite paths, weathered iroko decking',
-      matTemperateEn: 'temperate ornamental grasses, Japanese maples, architectural boulders, natural bluestone pavers',
-    ),
-
-    // 4: COUTURE
-    SpecialtyData(
-      name: 'Couture',
-      icon: Icons.checkroom_outlined,
-      defaultInputHint: 'Robe sculpturale origami noir & or...',
-      plotLabels: ['Atelier couture', 'Défilé podium', 'Studio minimaliste', 'Gala tapis rouge'],
-      plotEn: [
-        'haute couture tailoring workshop, wooden dressmaker mannequin, pattern drafting table, warm atelier light',
-        'high fashion runway catwalk show, dramatic architectural spotlighting, sleek dark floor reflections',
-        'minimalist luxury fashion photography studio, softbox rim lighting, crisp fabric drape',
-        'evening gala red-carpet look under warm golden ambient lights, dramatic shadows',
-      ],
-      shotLabels: ['Portrait 85mm', 'Macro tissage', 'Patron & Coupe', 'Lookbook dynamique'],
-      shotEn: [
-        'full-body editorial fashion portrait, 85mm lens, sharp garment silhouette and tailoring lines',
-        'macro close-up on intricate stitching, structured pleats, lapels and bespoke fabric weave',
-        'flat-lay fashion illustration and technical sewing pattern blueprint with measurements and fabric swatches',
-        'avant-garde lookbook campaign shot, dynamic movement, sculpted garment structure',
-      ],
-      styleLabels: ['Origami sculptural', 'Noir & Broderie or', 'Éditorial nocturne', 'Tailoring pur'],
-      styleEn: [
-        'surrealist sculptural avant-garde fashion, architectural origami folds, gravity-defying silhouette',
-        'deep matte black fabric paired with metallic gold thread embroidery and structured shoulders',
-        'moody nocturnal luxury editorial, rich contrast and warm golden highlights',
-        'monumental minimalist tailoring, heavy structured wool, raw linen and sharp geometric cuts',
-      ],
-      matTropicalEn: 'authentic African wax print textiles, woven raffia accents, rich silk, hand-dyed indigo cotton, gold filigree',
-      matTemperateEn: 'fine Italian wool, structured organza, raw silk, tailored satin finish',
-    ),
-  ];
-
-  String buildPrompt({bool surrealOverride = false}) {
-    final current = specialties[specialtyIndex];
-    final safePlot = plot < current.plotEn.length ? plot : 0;
-    final safeShot = shot < current.shotEn.length ? shot : 0;
-    final safeSty = sty < current.styleEn.length ? sty : 0;
-
-    final customNote = _customIdeaCtrl.text.trim();
-    final contextEn = current.plotEn[safePlot];
-    final shotEn = current.shotEn[safeShot];
-    final isSurrealActive = forceSurreal || surrealOverride || navIndex == 2;
-    final effectiveStyle = isSurrealActive ? 0 : safeSty;
-    final styleEn = current.styleEn[effectiveStyle];
-    final matEn = tropical ? current.matTropicalEn : current.matTemperateEn;
-
-    String surrealBoost = '';
-    if (isSurrealActive) {
-      final surrealBase = [
-        'subtle surrealist atmosphere, poetic reflection, hyper-detailed photorealism',
-        'dreamlike surrealist composition, monolithic floating planes, dramatic chiaroscuro',
-        'zero-gravity surrealist vision, suspended architectural masses defying physics, ethereal horizon',
-      ];
-      final motifsEn = <String>[];
-      if (selectedMotifs.contains(0)) motifsEn.add('endless mirror water reflection');
-      if (selectedMotifs.contains(1)) motifsEn.add('levitating structural volume');
-      if (selectedMotifs.contains(2)) motifsEn.add('golden equatorial mist and volumetric light rays');
-      if (selectedMotifs.contains(3)) motifsEn.add('impossible escher-inspired spatial geometry');
-      if (selectedMotifs.contains(4)) motifsEn.add('floating lush tropical flora');
-
-      surrealBoost = [surrealBase[surrealLvl], ...motifsEn].join(', ');
-    }
-
-    final engTailOptions = [
-      '--ar ${ratios[rat]} --v 6.1 --style raw',
-      'composed in ${ratios[rat]} ratio, crisp photography, balanced global illumination, 8k',
-      'ControlNet Canny and Depth lock, preserve input sketch geometry, ${ratios[rat]} frame',
-    ];
-
-    final out = <String>[
-      if (customNote.isNotEmpty) customNote,
-      contextEn,
-      shotEn,
-      styleEn,
-      matEn,
-      surrealBoost,
-      engTailOptions[eng],
-    ].where((s) => s.trim().isNotEmpty).toList();
-
-    return out.join(', ');
-  }
-
-  void _copyPrompt(String prompt) {
-    Clipboard.setData(ClipboardData(text: prompt));
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text(
-          'Prompt copié dans le presse-papiers !',
-          style: TextStyle(color: Colors.black, fontWeight: FontWeight.bold),
-        ),
-        backgroundColor: kGold,
-        behavior: SnackBarBehavior.floating,
-        duration: Duration(seconds: 2),
-      ),
-    );
-  }
-
-  Widget _buildFiveCircularSpecialties() {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 14),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: List.generate(specialties.length, (idx) {
-          final item = specialties[idx];
-          final isSelected = specialtyIndex == idx;
-          return Expanded(
-            child: GestureDetector(
-              onTap: () {
-                setState(() {
-                  specialtyIndex = idx;
-                  plot = 0;
-                  shot = 0;
-                  sty = 0;
-                });
-              },
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  AnimatedContainer(
-                    duration: const Duration(milliseconds: 200),
-                    width: 56,
-                    height: 56,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: isSelected ? kGold.withOpacity(0.16) : kCircleBg,
-                      border: Border.all(
-                        color: isSelected ? kGold : Colors.white12,
-                        width: isSelected ? 1.6 : 1.0,
-                      ),
-                    ),
-                    child: Icon(
-                      item.icon,
-                      size: 24,
-                      color: isSelected ? kGold : Colors.white70,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    item.name,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: isSelected ? kGold : Colors.white70,
-                      fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          );
-        }),
-      ),
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final currentSpec = specialties[specialtyIndex];
-    final prompt = buildPrompt();
-
-    return Scaffold(
-      appBar: AppBar(
-        backgroundColor: const Color(0xFF0E0E10),
-        elevation: 0,
-        title: const Text(
-          'Archi-Prompt IA by P.-Müller',
-          style: TextStyle(
-            color: Colors.white,
-            fontSize: 18,
-            fontWeight: FontWeight.w600,
-          ),
-        ),
-      ),
-      body: IndexedStack(
-        index: navIndex,
-        children: [
-          // ONGLET 0 : ACCUEIL
-          ListView(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-            children: [
-              Container(
-                padding: const EdgeInsets.all(18),
-                decoration: BoxDecoration(
-                  color: kCardBg,
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: kGold.withOpacity(0.45)),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text(
-                      'Archi-Prompt IA by P.-Müller',
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 17,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      'Série cohérente • Parcelles urbaines • ${tropical ? "Climat tropical" : "Climat tempéré"}',
-                      style: TextStyle(
-                        color: kGold.withOpacity(0.85),
-                        fontSize: 12.5,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 16),
-
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
-                decoration: BoxDecoration(
-                  color: kCardBg,
-                  borderRadius: BorderRadius.circular(30),
-                  border: Border.all(color: Colors.white10),
-                ),
-                child: Row(
-                  children: [
-                    const Icon(Icons.search, color: Colors.white54, size: 22),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: TextField(
-                        controller: _customIdeaCtrl,
-                        onChanged: (_) => setState(() {}),
-                        style: const TextStyle(color: Colors.white, fontSize: 14),
-                        decoration: InputDecoration(
-                          hintText: currentSpec.defaultInputHint,
-                          hintStyle: const TextStyle(color: Colors.white54, fontSize: 14),
-                          border: InputBorder.none,
-                        ),
-                      ),
-                    ),
-                    IconButton(
-                      icon: const Icon(Icons.send_rounded, color: kGold),
-                      tooltip: 'Copier le prompt généré',
-                      onPressed: () => _copyPrompt(prompt),
-                    ),
-                  ],
-                ),
-              ),
-
-              _buildFiveCircularSpecialties(),
-
-              GestureDetector(
-                onTap: () {
-                  setState(() {
-                    forceSurreal = !forceSurreal;
-                  });
-                  _copyPrompt(buildPrompt());
-                },
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 22),
-                  decoration: BoxDecoration(
-                    color: kCardBg,
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: kGold.withOpacity(0.45)),
-                  ),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Expanded(
-                        child: Text(
-                          '${currentSpec.plotLabels[plot]} • ${forceSurreal ? "Rendu surréaliste" : currentSpec.styleLabels[sty]}',
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 15,
-                            fontWeight: FontWeight.w500,
-                          ),
-                        ),
-                      ),
-                      GestureDetector(
-                        onTap: () {
-                          setState(() {
-                            if (!favorites.contains(prompt)) {
-                              favorites.insert(0, prompt);
-                            }
-                          });
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(content: Text('Sauvegardé dans les favoris')),
-                          );
-                        },
-                        child: const Icon(Icons.favorite, color: kGold, size: 22),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-
-              const SizedBox(height: 22),
-              const Text(
-                'Styles rapides',
-                style: TextStyle(
-                  color: Colors.white,
-                  fontSize: 16,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-              const SizedBox(height: 12),
-
-              GridView.builder(
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                itemCount: currentSpec.styleLabels.length,
-                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                  crossAxisCount: 2,
-                  crossAxisSpacing: 12,
-                  mainAxisSpacing: 12,
-                  childAspectRatio: 2.5,
-                ),
-                itemBuilder: (context, i) {
-                  final active = sty == i && !forceSurreal;
-                  return GestureDetector(
-                    onTap: () {
-                      setState(() {
-                        forceSurreal = false;
-                        sty = i;
-                      });
-                    },
-                    child: Container(
-                      alignment: Alignment.centerLeft,
-                      padding: const EdgeInsets.symmetric(horizontal: 16),
-                      decoration: BoxDecoration(
-                        color: kCardBg,
-                        borderRadius: BorderRadius.circular(14),
-                        border: Border.all(
-                          color: active ? kGold : Colors.white12,
-                          width: active ? 1.4 : 1.0,
-                        ),
-                      ),
-                      child: Text(
-                        currentSpec.styleLabels[i],
-                        style: TextStyle(
-                          color: active ? kGold : Colors.white,
-                          fontWeight: FontWeight.w500,
-                          fontSize: 14,
-                        ),
-                      ),
-                    ),
-                  );
-                },
-              ),
-
-              const SizedBox(height: 18),
-              Container(
-                padding: const EdgeInsets.all(14),
-                decoration: BoxDecoration(
-                  color: kCardBg,
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: Colors.white10),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Text(
-                      prompt,
-                      style: const TextStyle(
-                        fontFamily: 'monospace',
-                        fontSize: 11.5,
-                        color: Colors.white70,
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    ElevatedButton.icon(
-                      onPressed: () => _copyPrompt(prompt),
-                      icon: const Icon(Icons.copy, color: Colors.black, size: 18),
-                      label: const Text(
-                        'COPIER LE PROMPT',
-                        style: TextStyle(color: Colors.black, fontWeight: FontWeight.bold),
-                      ),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: kGold,
-                        padding: const EdgeInsets.symmetric(vertical: 12),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 20),
-            ],
-          ),
-
-          // ONGLET 1 : PROMPTS
-          ListView(
-            padding: const EdgeInsets.all(16),
-            children: [
-              _buildFiveCircularSpecialties(),
-              _buildSectionTitle('Programme / Sujet (${currentSpec.name})'),
-              _buildChipGroup(currentSpec.plotLabels, plot, (i) => setState(() => plot = i)),
-              _buildSectionTitle('Cadrage & Vue technique'),
-              _buildChipGroup(currentSpec.shotLabels, shot, (i) => setState(() => shot = i)),
-              _buildSectionTitle('Matériaux & Style'),
-              _buildChipGroup(currentSpec.styleLabels, sty, (i) => setState(() => sty = i)),
-              _buildSectionTitle('Format & Moteur IA'),
-              _buildChipGroup(ratios, rat, (i) => setState(() => rat = i)),
-              const SizedBox(height: 8),
-              _buildChipGroup(engines, eng, (i) => setState(() => eng = i)),
-              const SizedBox(height: 16),
-              SwitchListTile(
-                tileColor: kCardBg,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                title: const Text('Contexte Climat Tropical'),
-                activeColor: kGold,
-                value: tropical,
-                onChanged: (v) => setState(() => tropical = v),
-              ),
-              const SizedBox(height: 16),
-              ElevatedButton.icon(
-                onPressed: () => _copyPrompt(prompt),
-                icon: const Icon(Icons.copy, color: Colors.black),
