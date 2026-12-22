@@ -427,6 +427,17 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
                       ),
                     ),
                   ],
+                ),
+              ),
+              const SizedBox(height: 16),
+                    Text(
+                      'Série cohérente • Parcelles urbaines • ${tropical ? "Climat tropical" : "Climat tempéré"}',
+                      style: TextStyle(
+                        color: kGold.withOpacity(0.85),
+                        fontSize: 12.5,
+                      ),
+                    ),
+                  ],
                   // Barre de saisie rapide
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
