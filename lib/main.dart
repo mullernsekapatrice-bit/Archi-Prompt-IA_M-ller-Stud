@@ -248,3 +248,186 @@ class _ShellPageState extends State<ShellPage> {
           filled: true,
           fillColor: card,
           border: OutlineInputBorder(borderRadius: BorderRadius.circular(24), borderSide: BorderSide.none),
+          ),
+      ),
+      const SizedBox(height: 14),
+      Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: List.generate(cats.length, (i) => GestureDetector(
+        onTap: () => setState(() { cat = i; tab = 1; }),
+        child: Column(children: [
+          Container(
+            width: 52, height: 52,
+            decoration: BoxDecoration(shape: BoxShape.circle, color: card, border: Border.all(color: cat == i ? gold : Colors.white24)),
+            child: Icon(cats[i].$2, color: cat == i ? gold : Colors.white70),
+          ),
+          const SizedBox(height: 5),
+          Text(cats[i].$1, style: TextStyle(fontSize: 12, color: cat == i ? gold : Colors.white70)),
+        ]),
+      ))),
+      const SizedBox(height: 16),
+      Container(
+        padding: const EdgeInsets.all(14),
+        decoration: box(true),
+        child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+          const Expanded(child: Text('Villa Console · Surréaliste', style: TextStyle(fontWeight: FontWeight.w600))),
+          IconButton(icon: Icon(heroFav ? Icons.favorite : Icons.favorite_border, color: gold), onPressed: () => setState(() => heroFav = !heroFav)),
+        ]),
+      ),
+      const SizedBox(height: 14),
+      const Text('Styles rapides', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 15)),
+      const SizedBox(height: 8),
+      Row(children: [1, 2].map((idx) => Expanded(child: GestureDetector(
+        onTap: () => setState(() { sty = idx; tab = 1; }),
+        child: Container(
+          margin: EdgeInsets.only(right: idx == 1 ? 8 : 0),
+          padding: const EdgeInsets.all(14),
+          decoration: box(sty == idx),
+          child: Text(styles[idx], style: const TextStyle(fontWeight: FontWeight.w600)),
+        ),
+      ))).toList()),
+    ]);
+  }
+
+  Widget promptView() => ListView(padding: const EdgeInsets.all(14), children: [
+    TextField(controller: desc, maxLines: 3, maxLength: 500, decoration: InputDecoration(labelText: 'ADN du projet', filled: true, fillColor: card, border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)))),
+    chips('Contexte parcelle', plots, plot, (i) => plot = i),
+    chips('Plan de la série', shots, shot, (i) => shot = i),
+    Container(
+      margin: const EdgeInsets.only(bottom: 10),
+      decoration: box(tropical),
+      child: SwitchListTile(
+        title: const Text('Climat tropical & matériaux locaux', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
+        subtitle: const Text('Claustras, iroko, basalte, alu noir', style: TextStyle(fontSize: 11, color: Colors.white60)),
+        activeThumbColor: gold,
+        value: tropical,
+        onChanged: (v) => setState(() => tropical = v),
+      ),
+    ),
+    chips('Moteur cible', engines, eng, (i) => eng = i),
+    chips('Discipline', cats.map((e) => e.$1).toList(), cat, (i) => cat = i),
+    chips('Style', styles, sty, (i) => sty = i),
+    chips('Format', ratios, rat, (i) => rat = i),
+    FilledButton.icon(
+      style: FilledButton.styleFrom(backgroundColor: gold, foregroundColor: bg, minimumSize: const Size.fromHeight(48)),
+      onPressed: () => setState(() => copyText(buildPrompt(), 'Prompt de la série copié')),
+      icon: const Icon(Icons.auto_awesome),
+      label: const Text('Générer et copier le prompt', style: TextStyle(fontWeight: FontWeight.w700)),
+    ),
+    const SizedBox(height: 8),
+    OutlinedButton.icon(
+      style: OutlinedButton.styleFrom(foregroundColor: gold, side: const BorderSide(color: gold), minimumSize: const Size.fromHeight(44)),
+      onPressed: () => copyText(buildWhatsappSheet(), 'Fiche client WhatsApp copiée'),
+      icon: const Icon(Icons.share, size: 18),
+      label: const Text('Copier la fiche WhatsApp'),
+    ),
+    const SizedBox(height: 8),
+    OutlinedButton.icon(
+      style: OutlinedButton.styleFrom(foregroundColor: gold, side: BorderSide(color: gold.withValues(alpha: 0.6)), minimumSize: const Size.fromHeight(44)),
+      onPressed: () => setState(() { lastNeg = buildNeg(); copyText(lastNeg, 'Prompt négatif copié'); }),
+      icon: const Icon(Icons.block, size: 18),
+      label: const Text('Copier le prompt négatif'),
+    ),
+    if (lastPrompt.isNotEmpty) ...[const SizedBox(height: 12), Container(padding: const EdgeInsets.all(12), decoration: box(true), child: SelectableText(lastPrompt))],
+    if (lastNeg.isNotEmpty) ...[const SizedBox(height: 8), Container(padding: const EdgeInsets.all(12), decoration: box(), child: SelectableText(lastNeg, style: const TextStyle(fontSize: 12, color: Colors.white70)))],
+  ]);
+
+  Widget favView() => ListView(padding: const EdgeInsets.all(14), children: favs.map((f) => Container(
+    margin: const EdgeInsets.only(bottom: 10),
+    padding: const EdgeInsets.all(12),
+    decoration: box(),
+    child: Row(children: [
+      Expanded(child: Text(f, style: const TextStyle(fontSize: 13))),
+      IconButton(icon: const Icon(Icons.copy, color: gold), onPressed: () => copyText(f, 'Favori copié')),
+    ]),
+  )).toList());
+
+  Widget settingsView() => ListView(padding: const EdgeInsets.all(14), children: [
+    Container(
+      padding: const EdgeInsets.all(12),
+      margin: const EdgeInsets.only(bottom: 12),
+      decoration: box(true),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        chips('Concept de lancement (5)', launchNames, widget.launchMode, widget.onLaunchModeChanged),
+        OutlinedButton.icon(
+          style: OutlinedButton.styleFrom(foregroundColor: gold, side: const BorderSide(color: gold)),
+          onPressed: widget.onReplayLaunch,
+          icon: const Icon(Icons.play_arrow, size: 18),
+          label: const Text('Tester ce lancement maintenant'),
+        ),
+      ]),
+    ),
+    Container(decoration: box(), child: Column(children: [
+      ListTile(title: const Text('Modèle IA'), trailing: Text('${models[mdl]} >', style: const TextStyle(color: gold)), onTap: () => setState(() => mdl = (mdl + 1) % models.length)),
+      ListTile(title: const Text('Résolution'), trailing: Text('${resList[res]} >', style: const TextStyle(color: gold)), onTap: () => setState(() => res = (res + 1) % resList.length)),
+      ListTile(title: const Text('Format par défaut'), trailing: Text('${ratios[rat]} >', style: const TextStyle(color: gold)), onTap: () => setState(() => rat = (rat + 1) % ratios.length)),
+      SwitchListTile(title: const Text('Thème sombre'), activeThumbColor: gold, value: dark, onChanged: (v) => setState(() => dark = v)),
+      SwitchListTile(title: const Text('Sauvegarde auto'), activeThumbColor: gold, value: autoSave, onChanged: (v) => setState(() => autoSave = v)),
+    ])),
+  ]);
+
+  @override
+  Widget build(BuildContext context) {
+    final titles = ['Archi-Prompt IA by P.-Müller', 'Créer un prompt', 'Favoris', 'Paramètres'];
+    return Scaffold(
+      appBar: AppBar(backgroundColor: bg, title: Text(titles[tab], style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600))),
+      body: [homeView(), promptView(), favView(), settingsView()][tab],
+      bottomNavigationBar: BottomNavigationBar(
+        currentIndex: tab,
+        onTap: (i) => setState(() => tab = i),
+        backgroundColor: const Color(0xFF0E0E0E),
+        selectedItemColor: gold,
+        unselectedItemColor: Colors.white54,
+        type: BottomNavigationBarType.fixed,
+        items: const [
+          BottomNavigationBarItem(icon: Icon(Icons.home_outlined), label: 'Accueil'),
+          BottomNavigationBarItem(icon: Icon(Icons.auto_awesome), label: 'Prompts'),
+          BottomNavigationBarItem(icon: Icon(Icons.favorite_border), label: 'Favoris'),
+          BottomNavigationBarItem(icon: Icon(Icons.person_outline), label: 'Profil'),
+        ],
+      ),
+    );
+  }
+}
+
+class StudioIntroPage extends StatefulWidget {
+  final Widget child;
+  const StudioIntroPage({super.key, required this.child});
+  @override
+  State<StudioIntroPage> createState() => _StudioIntroPageState();
+}
+
+class _StudioIntroPageState extends State<StudioIntroPage> with SingleTickerProviderStateMixin {
+  late final AnimationController _ctrl;
+  bool _done = false;
+  @override
+  void initState() {
+    super.initState();
+    _ctrl = AnimationController(vsync: this, duration: const Duration(milliseconds: 2200))
+      ..addStatusListener((s) { if (s == AnimationStatus.completed && mounted) setState(() => _done = true); })
+      ..forward();
+  }
+  @override
+  void dispose() { _ctrl.dispose(); super.dispose(); }
+  @override
+  Widget build(BuildContext context) {
+    if (_done) return widget.child;
+    return Stack(children: [
+      widget.child,
+      GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: () => setState(() => _done = true),
+        child: ColoredBox(
+          color: bg,
+          child: AnimatedBuilder(
+            animation: _ctrl,
+            builder: (c, ch) {
+              final t = Curves.easeOutCubic.transform(_ctrl.value);
+              final alpha = ((_ctrl.value - 0.35) / 0.45).clamp(0.0, 1.0);
+              return Stack(fit: StackFit.expand, children: [
+                CustomPaint(painter: _DraftingAxesPainter(t)),
+                Center(child: Opacity(opacity: alpha, child: Column(mainAxisSize: MainAxisSize.min, children: [
+                  Container(padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 5), decoration: BoxDecoration(border: Border.all(color: gold.withValues(alpha: 0.7))), child: const Text('PLANCHE 00 · ATELIER', style: TextStyle(color: gold, fontSize: 10, letterSpacing: 2.2, decoration: TextDecoration.none))),
+                  const SizedBox(height: 16),
+                  const Text('ARCHI-PROMPT IA', style: TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w700, letterSpacing: 3.2, decoration: TextDecoration.none)),
+                  const SizedBox(height: 6),
+                  const Text('BY P.-MÜLLER', style: TextStyle(color: gold, fontSize: 12, letterSpacing: 3.8, decoration: TextDecoration.none)),
+                ]))),
