@@ -660,3 +660,233 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
                 ),
                 child: Row(
                   children: [
+const Icon(Icons.edit_note, color: kGold, size: 22),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: TextField(
+                        controller: _customIdeaCtrl,
+                        onChanged: (_) => setState(() {}),
+                        style: const TextStyle(color: Colors.white, fontSize: 13.5),
+                        decoration: InputDecoration(
+                          hintText: currentSpec.defaultInputHint,
+                          hintStyle: const TextStyle(color: Colors.white38, fontSize: 13),
+                          border: InputBorder.none,
+                        ),
+                      ),
+                    ),
+                    if (_customIdeaCtrl.text.isNotEmpty)
+                      IconButton(
+                        icon: const Icon(Icons.clear, color: Colors.white54, size: 18),
+                        onPressed: () {
+                          _customIdeaCtrl.clear();
+                          setState(() {});
+                        },
+                      ),
+                  ],
+                ),
+              ),
+
+              // Les 5 spécialités circulaires
+              _buildFiveCircularSpecialties(),
+
+              // Outils spécifiques (BTP Phasing ou Couture)
+              _buildSpecialtyTools(),
+
+              // Paramètres rapides
+              Container(
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: kCardBg,
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: Colors.white10),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'Contexte & Projet',
+                      style: TextStyle(color: kGold, fontWeight: FontWeight.bold, fontSize: 13),
+                    ),
+                    const SizedBox(height: 8),
+                    _buildChipGroup(currentSpec.plotLabels, plot, (i) => setState(() => plot = i)),
+                    const SizedBox(height: 14),
+                    const Text(
+                      'Cadrage & Vue',
+                      style: TextStyle(color: kGold, fontWeight: FontWeight.bold, fontSize: 13),
+                    ),
+                    const SizedBox(height: 8),
+                    _buildChipGroup(currentSpec.shotLabels, shot, (i) => setState(() => shot = i)),
+                    const SizedBox(height: 14),
+                    const Text(
+                      'Direction Artistique',
+                      style: TextStyle(color: kGold, fontWeight: FontWeight.bold, fontSize: 13),
+                    ),
+                    const SizedBox(height: 8),
+                    _buildChipGroup(currentSpec.styleLabels, sty, (i) => setState(() => sty = i)),
+                    const SizedBox(height: 12),
+                    SwitchListTile(
+                      contentPadding: EdgeInsets.zero,
+                      activeColor: kGold,
+                      title: const Text(
+                        'Adaptation Climat Tropical',
+                        style: TextStyle(color: Colors.white, fontSize: 13.5),
+                      ),
+                      subtitle: const Text(
+                        'Végétation équatoriale, brise-soleil, matériaux locaux',
+                        style: TextStyle(color: Colors.white54, fontSize: 11.5),
+                      ),
+                      value: tropical,
+                      onChanged: (val) => setState(() => tropical = val),
+                    ),
+                  ],
+                ),
+              ),
+
+              const SizedBox(height: 16),
+
+              // Carte du prompt généré
+              _buildPromptOutputCard(prompt),
+
+              // Carte de génération d'image IA
+              _buildImagePreviewCard(surrealOverride: false),
+              const SizedBox(height: 24),
+            ],
+          ),
+
+          // ONGLET 1 : PROMPTS AVANCÉS & MOTEURS
+          ListView(
+            padding: const EdgeInsets.all(16),
+            children: [
+              const Text(
+                'Paramètres Avancés de Rendu',
+                style: TextStyle(color: kGold, fontSize: 17, fontWeight: FontWeight.bold),
+              ),
+              const SizedBox(height: 14),
+              Container(
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: kCardBg,
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: Colors.white10),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'Format d\'image (Aspect Ratio)',
+                      style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600, fontSize: 13),
+                    ),
+                    const SizedBox(height: 8),
+                    _buildChipGroup(ratios, rat, (i) => setState(() => rat = i)),
+                    const SizedBox(height: 16),
+                    const Text(
+                      'Moteur IA Cible',
+                      style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600, fontSize: 13),
+                    ),
+                    const SizedBox(height: 8),
+                    _buildChipGroup(engines, eng, (i) => setState(() => eng = i)),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 16),
+              _buildPromptOutputCard(prompt),
+              const SizedBox(height: 24),
+            ],
+          ),
+
+          // ONGLET 2 : STUDIO SURRÉALISTE
+          ListView(
+            padding: const EdgeInsets.all(16),
+            children: [
+              Container(
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: kCardBg,
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: kGold.withOpacity(0.5)),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Row(
+                      children: [
+                        Icon(Icons.auto_fix_high, color: kGold),
+                        SizedBox(width: 8),
+                        Text(
+                          'Laboratoire Surréaliste',
+                          style: TextStyle(color: kGold, fontSize: 16, fontWeight: FontWeight.bold),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 6),
+                    const Text(
+                      'Transformez vos concepts architecturaux et designs en visions oniriques.',
+                      style: TextStyle(color: Colors.white70, fontSize: 12.5),
+                    ),
+                    const SizedBox(height: 14),
+                    const Text(
+                      'Intensité Surréaliste',
+                      style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600, fontSize: 13),
+                    ),
+                    const SizedBox(height: 8),
+                    _buildChipGroup(surrealLevels, surrealLvl, (i) => setState(() => surrealLvl = i)),
+                    const SizedBox(height: 14),
+                    const Text(
+                      'Motifs Oniriques (Multi-sélection)',
+                      style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600, fontSize: 13),
+                    ),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: List.generate(motifsLabels.length, (i) {
+                        final active = selectedMotifs.contains(i);
+                        return FilterChip(
+                          label: Text(motifsLabels[i]),
+                          selected: active,
+                          selectedColor: kGold,
+                          backgroundColor: kCircleBg,
+                          labelStyle: TextStyle(
+                            color: active ? Colors.black : Colors.white70,
+                            fontSize: 12,
+                            fontWeight: active ? FontWeight.bold : FontWeight.normal,
+                          ),
+                          onSelected: (val) {
+                            setState(() {
+                              if (val) {
+                                selectedMotifs.add(i);
+                              } else {
+                                selectedMotifs.remove(i);
+                              }
+                            });
+                          },
+                        );
+                      }),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 16),
+              _buildPromptOutputCard(buildPrompt(surrealOverride: true)),
+              _buildImagePreviewCard(surrealOverride: true),
+              const SizedBox(height: 24),
+            ],
+          ),
+
+          // ONGLET 3 : FAVORIS
+          favorites.isEmpty
+              ? const Center(
+                  child: Text(
+                    'Aucun prompt sauvegardé pour le moment.',
+                    style: TextStyle(color: Colors.white54),
+                  ),
+                )
+              : ListView.builder(
+                  padding: const EdgeInsets.all(16),
+                  itemCount: favorites.length,
+                  itemBuilder: (context, index) {
+                    final fav = favorites[index];
+                    return Container(
+                      margin: const EdgeInsets.only(bottom: 12),
+                      padding: const EdgeInsets.all(14),
+                      decoration: BoxDecoration(
