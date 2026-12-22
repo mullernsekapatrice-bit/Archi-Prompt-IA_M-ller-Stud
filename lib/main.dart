@@ -197,7 +197,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
       matTropicalEn: 'tropical indoor-outdoor living, ceiling fans, woven rattan accents, terrazzo flooring, lush indoor palms',
       matTemperateEn: 'herringbone oak parquet, honed Carrara marble, matte black steel hardware, soft wool rugs',
     ),
-
+    
     // 2: BTP
     SpecialtyData(
       name: 'BTP',
@@ -211,4 +211,205 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
         'industrial warehouse reinforced concrete and steel structure site',
       ],
       shotLabels: ['Vue chantier 3/4', 'Inspection drone', 'Axonométrie technique', 'Détail ferraillage'],
+      shotEn: [        'realistic eye-level construction site photography, clear structural details, natural daylight',
+        'high-resolution drone aerial inspection view of active construction site layout',
+        'exploded 3D structural axonometric cutaway diagram showing concrete and rebar assembly',
+        'close-up engineering inspection shot on steel reinforcement ties, concrete formwork and alignment',
+      ],
+      styleLabels: ['Photo chantier réel', 'Maquette BIM 3D', 'Schéma pédagogique', 'Ingénierie monumentale'],
+      styleEn: [
+        'hyper-realistic civil engineering site photography, crisp concrete texture, safety barriers, documentary clarity',
+        'clean Revit and Navisworks BIM 3D structural coordination render, crisp lighting',
+        'clear educational construction detail illustration with clean shaded structural layers',
+        'monumental engineering photography, dramatic scale and structural precision',
+      ],
+      matTropicalEn: 'tropical climate construction site, red laterite earth, tropical sunlight, corrugated site fencing',
+      matTemperateEn: 'standard European construction site, steel scaffolding, high-strength concrete',
+    ),
+
+    // 3: PAYSAGE
+    SpecialtyData(
+      name: 'Paysage',
+      icon: Icons.park_outlined,
+      defaultInputHint: 'Jardin tropical avec miroir d\'eau...',
+      plotLabels: ['Parc & Berges', 'Jardin piscine', 'Toiture végétale', 'Place publique'],
+      plotEn: [
+        'urban waterfront public park with wooden boardwalks, tiered rain gardens and cycle paths',
+        'luxury tropical resort courtyard with infinity lap pool, sunken firepit lounge and stepping stones',
+        'bioclimatic rooftop garden terrace with wooden pergola, raised planters and panoramic city view',
+        'contemporary civic plaza with geometric water mirrors, granite paving and sculptural benches',
+      ],
+      shotLabels: ['Plan masse aérien', 'Allée piétonne', 'Crépuscule éclairage', 'Bord de bassin'],
       shotEn: [
+        'bird-eye aerial masterplan perspective showing circulation paths, zoning and tree canopy layers',
+        'eye-level pedestrian pathway view dappled with warm sunlight filtering through foliage',
+        'twilight landscape photography highlighting warm uplighting on trees and water reflections',
+        'low-angle reflection view across still water basin towards landscaped pavilion',
+      ],
+      styleLabels: ['Oasis luxuriante', 'Minimalisme minéral', 'Scénographie nocturne', 'Écologique'],
+      styleEn: [
+        'lush multi-layered botanical sanctuary, rich foliage textures and tranquil water elements',
+        'architectural minimalist landscape, clean gravel beds, monolithic stone planters and clipped hedges',
+        'dramatic evening landscape lighting design, glowing bollards and illuminated tree canopies',
+        'sustainable ecological landscape design, bioswales, permeable paving and biodiversity',
+      ],
+      matTropicalEn: 'equatorial tropical flora, royal palms, monstera, heliconia, crushed laterite paths, weathered iroko decking',
+      matTemperateEn: 'temperate ornamental grasses, Japanese maples, architectural boulders, natural bluestone pavers',
+    ),
+
+    // 4: COUTURE
+    SpecialtyData(
+      name: 'Couture',
+      icon: Icons.checkroom_outlined,
+      defaultInputHint: 'Patron et robe sculpturale en pagne wax & or...',
+      plotLabels: ['Robe de soirée', 'Ensemble tailleur', 'Tenue traditionnelle', 'Manteau structuré'],
+      plotEn: [
+        'haute couture sculptural evening gown with architectural pleats and fitted bodice',
+        'bespoke contemporary tailored blazer suit with sharp lapels and structured shoulders',
+        'modern luxury African ceremonial outfit blending heritage craftsmanship and contemporary cut',
+        'avant-garde structured coat with origami collar and geometric seam lines',
+      ],
+      shotLabels: ['Vue face complète', 'Détail coupe & pince', 'Mise à plat technique', 'Profil sculptural'],
+      shotEn: [
+        'full-view studio presentation showing complete garment silhouette and proportions',
+        'close-up detail on precision tailoring seams, darts, pleats and handcrafted embroidery',
+        'overhead flat-lay technical fashion layout with pattern blocks, scissors and fabric swatches',
+        'three-quarter angle highlighting volume, drape and structural construction',
+      ],
+      styleLabels: ['Origami sculptural', 'Noir & Broderie or', 'Éditorial atelier', 'Minimalisme pur'],
+      styleEn: [
+        'sculptural avant-garde fashion design, architectural folds, crisp garment structure',
+        'deep matte black fabric paired with metallic gold thread embroidery and refined finish',
+        'warm sunlit haute couture atelier aesthetic, authentic tailoring craftsmanship',
+        'clean minimalist luxury fashion design, pure lines and impeccable fit',
+      ],
+      matTropicalEn: 'authentic vibrant African wax print fabric, woven raffia trim, raw silk, gold filigree',
+      matTemperateEn: 'fine Italian wool, structured organza, heavy satin, crisp linen',
+    ),
+  ];
+
+  String buildPrompt({bool surrealOverride = false, bool cleanForImageApi = false}) {
+    final current = specialties[specialtyIndex];
+    final safePlot = plot < current.plotEn.length ? plot : 0;
+    final safeShot = shot < current.shotEn.length ? shot : 0;
+    final safeSty = sty < current.styleEn.length ? sty : 0;
+
+    final customNote = _customIdeaCtrl.text.trim();
+    final contextEn = current.plotEn[safePlot];
+    final shotEn = current.shotEn[safeShot];
+    final isSurrealActive = forceSurreal || surrealOverride || navIndex == 2;
+    final effectiveStyle = isSurrealActive ? 0 : safeSty;
+    final styleEn = current.styleEn[effectiveStyle];
+    final matEn = tropical ? current.matTropicalEn : current.matTemperateEn;
+
+    String specialtyExtra = '';
+    if (specialtyIndex == 2) {
+      specialtyExtra = btpPhaseEn[btpPhase];
+    } else if (specialtyIndex == 4) {
+      specialtyExtra = coutureModeEn[coutureMode];
+    }
+
+    String surrealBoost = '';
+    if (isSurrealActive) {
+      final surrealBase = [
+        'subtle surrealist atmosphere, poetic reflection, hyper-detailed photorealism',
+        'dreamlike surrealist composition, monolithic floating planes, dramatic chiaroscuro',
+        'zero-gravity surrealist vision, suspended architectural masses defying physics, ethereal horizon',
+      ];
+      final motifsEn = <String>[];
+      if (selectedMotifs.contains(0)) motifsEn.add('endless mirror water reflection');
+      if (selectedMotifs.contains(1)) motifsEn.add('levitating structural volume');
+      if (selectedMotifs.contains(2)) motifsEn.add('golden equatorial mist and volumetric light rays');
+      if (selectedMotifs.contains(3)) motifsEn.add('impossible escher-inspired spatial geometry');
+      if (selectedMotifs.contains(4)) motifsEn.add('floating lush tropical flora');
+
+      surrealBoost = [surrealBase[surrealLvl], ...motifsEn].join(', ');
+    }
+
+    final engTailOptions = [
+      cleanForImageApi ? 'photorealistic, ultra detailed, 8k resolution' : '--ar ${ratios[rat]} --v 6.1 --style raw',
+      'composed in ${ratios[rat]} ratio, crisp photography, balanced global illumination, 8k',
+      'ControlNet Canny and Depth lock, preserve input sketch geometry, ${ratios[rat]} frame',
+    ];
+
+    final out = <String>[
+      if (customNote.isNotEmpty) customNote,
+      if (specialtyExtra.isNotEmpty) specialtyExtra,
+      contextEn,
+      shotEn,
+      styleEn,
+      matEn,
+      surrealBoost,
+      engTailOptions[eng],
+    ].where((s) => s.trim().isNotEmpty).toList();
+
+    return out.join(', ');
+  }
+
+  void _generateRenderImage({bool surrealOverride = false}) {
+    final cleanPrompt = buildPrompt(surrealOverride: surrealOverride, cleanForImageApi: true);
+    final encoded = Uri.encodeComponent(cleanPrompt);
+    final newSeed = Random().nextInt(999999);
+
+    int width = 1024;
+    int height = 576;
+    if (ratios[rat] == '1:1') {
+      width = 768;
+      height = 768;
+    } else if (ratios[rat] == '9:16') {
+      width = 576;
+      height = 1024;
+    } else if (ratios[rat] == '4:3') {
+      width = 896;
+      height = 672;
+    }
+
+    setState(() {
+      imageSeed = newSeed;
+      generatedImageUrl =
+          'https://pollinations.ai';
+    });
+  }
+
+  void _copyPrompt(String prompt) {
+    Clipboard.setData(ClipboardData(text: prompt));
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text(
+          'Prompt copié dans le presse-papiers !',
+          style: TextStyle(color: Colors.black, fontWeight: FontWeight.bold),
+        ),
+        backgroundColor: kGold,
+        behavior: SnackBarBehavior.floating,
+        duration: Duration(seconds: 2),
+      ),
+    );
+  }
+
+  Widget _buildImagePreviewCard({bool surrealOverride = false}) {
+    return Container(
+      margin: const EdgeInsets.only(top: 16),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: kCardBg,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: kGold.withOpacity(0.5)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              const Icon(Icons.auto_awesome, color: kGold, size: 18),
+              const SizedBox(width: 8),
+              const Expanded(
+                child: Text(
+                  'Moteur de Rendu Visuel IA',
+                  style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 14),
+                ),
+              ),
+              if (generatedImageUrl != null)
+                IconButton(
+                  icon: const Icon(Icons.refresh, color: kGold, size: 20),
+                  tooltip: 'Générer une autre variante',
+                  onPressed: () => _generateRenderImage(surrealOverride: surrealOverride),
