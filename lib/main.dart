@@ -64,10 +64,8 @@ class MainNavigationScreen extends StatefulWidget {
 }
 
 class _MainNavigationScreenState extends State<MainNavigationScreen> {
-  // 0: Accueil, 1: Prompts, 2: Rendu surréaliste, 3: Favoris, 4: Profil
-  int navIndex = 0;
-  // 0: Archi, 1: Intérieur, 2: BTP, 3: Paysage, 4: Couture
-  int specialtyIndex = 0;
+  int navIndex = 0; // 0: Accueil, 1: Prompts, 2: Rendu surréaliste, 3: Favoris, 4: Profil
+  int specialtyIndex = 0; // 0: Archi, 1: Intérieur, 2: BTP, 3: Paysage, 4: Couture
 
   int plot = 0;
   int shot = 0;
@@ -75,7 +73,6 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
   int rat = 0;
   int eng = 0;
 
-  // Sous-sélections spécialisées BTP & Couture
   int btpPhase = 0; // 0: Semelles, 1: Socles, 2: Longrines, 3: Élévation, 4: Dalle, 5: Toiture
   int coutureMode = 0; // 0: Stylisme, 1: Modélisme Patron, 2: Moulage Mannequin, 3: Défilé
 
@@ -84,7 +81,6 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
   int surrealLvl = 0;
   final Set<int> selectedMotifs = {};
 
-  // Génération d'image directe
   String? generatedImageUrl;
   int imageSeed = 42;
 
@@ -105,7 +101,6 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
     'Flore flottante',
   ];
 
-  // Phasing Chantier BTP
   final List<String> btpPhaseLabels = [
     '1. Semelles',
     '2. Socles',
@@ -124,7 +119,6 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
     'roofing construction stage, structural steel and treated timber roof trusses (charpente), ribbed aluminum roofing sheets and rainwater gutter installation',
   ];
 
-  // Outils Styliste & Modéliste Couture
   final List<String> coutureModeLabels = [
     'Croquis Styliste',
     'Patron Modéliste',
@@ -216,3 +210,147 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
         'civil engineering reinforced concrete infrastructure worksite',
         'industrial warehouse reinforced concrete and steel structure site',
       ],
+      shotLabels: ['Vue chantier 3/4', 'Inspection drone', 'Axonométrie technique', 'Détail ferraillage'],
+      shotEn: [   style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 14),
+                ),
+              ),
+              if (generatedImageUrl != null)
+                IconButton(
+                  icon: const Icon(Icons.refresh, color: kGold, size: 20),
+                  tooltip: 'Générer une autre variante',
+                  onPressed: () => _generateRenderImage(surrealOverride: surrealOverride),
+                ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          ElevatedButton.icon(
+            onPressed: () => _generateRenderImage(surrealOverride: surrealOverride),
+            icon: const Icon(Icons.image_outlined, color: Colors.black, size: 20),
+            label: Text(
+              surrealOverride ? 'GÉNÉRER LE RENDU SURRÉALISTE' : 'GÉNÉRER L\'IMAGE IA',
+              style: const TextStyle(color: Colors.black, fontWeight: FontWeight.bold, letterSpacing: 0.5),
+            ),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: kGold,
+              padding: const EdgeInsets.symmetric(vertical: 13),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+            ),
+          ),
+          if (generatedImageUrl != null) ...[
+            const SizedBox(height: 14),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(12),
+              child: Image.network(
+                generatedImageUrl!,
+                fit: BoxFit.cover,
+                loadingBuilder: (context, child, loadingProgress) {
+                  if (loadingProgress == null) return child;
+                  return Container(
+                    height: 220,
+                    color: const Color(0xFF121214),
+                    child: const Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        CircularProgressIndicator(color: kGold),
+                        SizedBox(height: 12),
+                        Text(
+                          'Calcul du rendu IA en cours...',
+                          style: TextStyle(color: kGold, fontSize: 12),
+                        ),
+                      ],
+                    ),
+                  );
+                },
+                errorBuilder: (context, error, stackTrace) {
+                  return Container(
+                    padding: const EdgeInsets.all(16),
+                    color: const Color(0xFF121214),
+                    child: const Text(
+                      'Impossible de charger l\'image. Vérifiez votre connexion Internet.',
+                      style: TextStyle(color: Colors.redAccent, fontSize: 12),
+                      textAlign: TextAlign.center,
+                    ),
+                  );
+                },
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildFiveCircularSpecialties() {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 14),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: List.generate(specialties.length, (idx) {
+          final item = specialties[idx];
+          final isSelected = specialtyIndex == idx;
+          return Expanded(
+            child: GestureDetector(
+              onTap: () {
+                setState(() {
+                  specialtyIndex = idx;
+                  plot = 0;
+                  shot = 0;
+                  sty = 0;
+                });
+              },
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  AnimatedContainer(
+                    duration: const Duration(milliseconds: 200),
+                    width: 56,
+                    height: 56,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: isSelected ? kGold.withOpacity(0.16) : kCircleBg,
+                      border: Border.all(
+                        color: isSelected ? kGold : Colors.white12,
+                        width: isSelected ? 1.6 : 1.0,
+                      ),
+                    ),
+                    child: Icon(
+                      item.icon,
+                      size: 24,
+                      color: isSelected ? kGold : Colors.white70,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    item.name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: isSelected ? kGold : Colors.white70,
+                      fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          );
+        }),
+      ),
+    );
+  }
+
+  Widget _buildSpecialtyTools() {
+    if (specialtyIndex == 2) {
+      return Container(
+        margin: const EdgeInsets.only(bottom: 14),
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: kCardBg,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: kGold.withOpacity(0.4)),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Row(
+              children: [
