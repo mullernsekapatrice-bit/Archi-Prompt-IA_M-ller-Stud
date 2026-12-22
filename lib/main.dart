@@ -890,3 +890,211 @@ const Icon(Icons.edit_note, color: kGold, size: 22),
                       margin: const EdgeInsets.only(bottom: 12),
                       padding: const EdgeInsets.all(14),
                       decoration: BoxDecoration(
+                        color: kCardBg,
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(color: Colors.white12),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            fav,
+                            style: const TextStyle(color: Colors.white, fontSize: 12.5, height: 1.4),
+                          ),
+                          const SizedBox(height: 10),
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.end,
+                            children: [
+                              TextButton.icon(
+                                onPressed: () => _copyPrompt(fav),
+                                icon: const Icon(Icons.copy, color: kGold, size: 16),
+                                label: const Text('Copier', style: TextStyle(color: kGold)),
+                              ),
+                              IconButton(
+                                icon: const Icon(Icons.delete_outline, color: Colors.redAccent, size: 20),
+                                onPressed: () {
+                                  setState(() {
+                                    favorites.removeAt(index);
+                                  });
+                                },
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    );
+                  },
+                ),
+
+          // ONGLET 4 : PROFIL & À PROPOS
+          ListView(
+            padding: const EdgeInsets.all(16),
+            children: [
+              Container(
+                padding: const EdgeInsets.all(20),
+                decoration: BoxDecoration(
+                  color: kCardBg,
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: kGold.withOpacity(0.45)),
+                ),
+                child: Column(
+                  children: [
+                    const CircleAvatar(
+                      radius: 34,
+                      backgroundColor: kCircleBg,
+                      child: Icon(Icons.architecture, color: kGold, size: 34),
+                    ),
+                    const SizedBox(height: 12),
+                    const Text(
+                      'Archi-Prompt IA by P.-Müller',
+                      style: TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.bold),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      'Suite Créative : Archi • Intérieur • BTP • Paysage • Couture',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(color: kGold.withOpacity(0.85), fontSize: 12.5),
+                    ),
+                    const SizedBox(height: 16),
+                    const Divider(color: Colors.white12),
+                    const SizedBox(height: 10),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceAround,
+                      children: [
+                        _buildStatItem('Spécialités', '5'),
+                        _buildStatItem('Favoris', '${favorites.length}'),
+                        _buildStatItem('Version', '1.0'),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+      bottomNavigationBar: BottomNavigationBar(
+        currentIndex: navIndex,
+        onTap: (idx) => setState(() => navIndex = idx),
+        type: BottomNavigationBarType.fixed,
+        backgroundColor: const Color(0xFF141416),
+        selectedItemColor: kGold,
+        unselectedItemColor: Colors.white54,
+        selectedFontSize: 11,
+        unselectedFontSize: 11,
+        items: const [
+          BottomNavigationBarItem(icon: Icon(Icons.home_outlined), label: 'Accueil'),
+          BottomNavigationBarItem(icon: Icon(Icons.tune), label: 'Prompts'),
+          BottomNavigationBarItem(icon: Icon(Icons.auto_fix_high), label: 'Surréaliste'),
+          BottomNavigationBarItem(icon: Icon(Icons.bookmark_border), label: 'Favoris'),
+          BottomNavigationBarItem(icon: Icon(Icons.person_outline), label: 'Profil'),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildChipGroup(List<String> items, int selectedIndex, ValueChanged<int> onSelected) {
+    return Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      children: List.generate(items.length, (i) {
+        final isSelected = selectedIndex == i;
+        return ChoiceChip(
+          label: Text(items[i]),
+          selected: isSelected,
+          selectedColor: kGold,
+          backgroundColor: kCircleBg,
+          side: BorderSide(color: isSelected ? kGold : Colors.white12),
+          labelStyle: TextStyle(
+            color: isSelected ? Colors.black : Colors.white70,
+            fontSize: 12,
+            fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+          ),
+          onSelected: (_) => onSelected(i),
+        );
+      }),
+    );
+  }
+
+  Widget _buildPromptOutputCard(String promptText) {
+    final isSaved = favorites.contains(promptText);
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: const Color(0xFF141417),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: kGold.withOpacity(0.5)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              const Text(
+                'PROMPT IA GÉNÉRÉ',
+                style: TextStyle(
+                  color: kGold,
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.bold,
+                  letterSpacing: 1.0,
+                ),
+              ),
+              Row(
+                children: [
+                  IconButton(
+                    icon: Icon(
+                      isSaved ? Icons.bookmark : Icons.bookmark_border,
+                      color: kGold,
+                      size: 20,
+                    ),
+                    tooltip: 'Sauvegarder en favori',
+                    onPressed: () {
+                      setState(() {
+                        if (isSaved) {
+                          favorites.remove(promptText);
+                        } else {
+                          favorites.add(promptText);
+                        }
+                      });
+                    },
+                  ),
+                  IconButton(
+                    icon: const Icon(Icons.copy, color: kGold, size: 20),
+                    tooltip: 'Copier le prompt',
+                    onPressed: () => _copyPrompt(promptText),
+                  ),
+                ],
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          SelectableText(
+            promptText,
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 13,
+              height: 1.45,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildStatItem(String label, String value) {
+    return Column(
+      children: [
+        Text(
+          value,
+          style: const TextStyle(color: kGold, fontSize: 18, fontWeight: FontWeight.bold),
+        ),
+        const SizedBox(height: 4),
+        Text(
+          label,
+          style: const TextStyle(color: Colors.white54, fontSize: 12),
+        ),
+      ],
+    );
+  }
+}
