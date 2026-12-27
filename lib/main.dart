@@ -313,7 +313,6 @@ class LouverShutterEntry extends StatefulWidget {
   @override
   State<LouverShutterEntry> createState() => _LouverShutterEntryState();
 }
-
 class _LouverShutterEntryState extends State<LouverShutterEntry> with SingleTickerProviderStateMixin {
   late final AnimationController _ctrl;
   bool _opened = false;
