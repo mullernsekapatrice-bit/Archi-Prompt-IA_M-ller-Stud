@@ -31,3 +31,10 @@ jobs:
         with:
           name: archi-prompt-ia-apk
           path: build/app/outputs/flutter-apk/app-release.apk
+          name: Build2 APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
