@@ -31,3 +31,7 @@ jobs:
         with:
           name: archi-prompt-ia-apk
           path: build/app/outputs/flutter-apk/app-release.apk
+          - name: Enable Internet permission
+        run: sed -i 's/<application/<uses-permission android:name="android.permission.INTERNET"\/>\n    <application/' android/app/src/main/AndroidManifest.xml
+      - name: Allow local 3D loading
+        run: sed -i 's/<application/<application android:usesCleartextTraffic="true"/' android/app/src/main/AndroidManifest.xml
