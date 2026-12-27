@@ -18,6 +18,8 @@ jobs:
         run: flutter create . --platforms=android
       - name: Set Android app label
         run: sed -i 's/android:label="[^"]*"/android:label="Archi-Prompt IA by P.-Muller"/' android/app/src/main/AndroidManifest.xml
+              - name: Enable Internet permission
+        run: sed -i 's/<application/<uses-permission android:name="android.permission.INTERNET"\/>\n    <application/' android/app/src/main/AndroidManifest.xml
       - name: Get dependencies
         run: flutter pub get
       - name: Generate app icons
