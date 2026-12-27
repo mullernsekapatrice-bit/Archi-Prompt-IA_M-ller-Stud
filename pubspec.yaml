@@ -1,8 +1,3 @@
-
-ape 1 : Mettre à jour pubspec.yaml (pour la lecture 3D .glb)
-
-Ouvrez <> Code > pubspec.yaml, appuyez sur la petite icône crayon, et remplacez tout le contenu par ce bloc :
-yaml
 name: archi_prompt_ia
 description: Generateur de prompts IA et rendus surrealistes by P.-Muller.
 publish_to: 'none'
